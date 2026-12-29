@@ -1,0 +1,3559 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<meta name="description" content="Интерактивные модели Мёбиусной топологии и Сфирали — Лаборатория AGI «Сфиралиум»">
+<title>Мёбиус и Сфираль — Сфиралиум</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#070b14;--bg-grad-1:#101a33;--bg-grad-2:#050810;--bg-dynamo:#141d3a;
+  --panel:rgba(12,19,34,.78);--panel-solid:rgba(12,19,34,.96);
+  --line:rgba(140,175,230,.22);--txt:#eef3ff;--muted:#93a8c8;
+  --accent:#16b3c6;--accent2:#ff2e88;--amber:#ffb020;--ok:#9ef01a;
+  --btn-bg:rgba(140,175,230,.10);--btn-hover:rgba(22,179,198,.16);
+  --shadow:0 12px 32px rgba(0,0,0,.45);
+  --mesh-stroke:rgba(255,255,255,.08);--scroll-thumb:rgba(140,175,230,.30);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f6fb;--bg-grad-1:#ffffff;--bg-grad-2:#dfe6f2;--bg-dynamo:#e8eefc;
+  --panel:rgba(255,255,255,.84);--panel-solid:rgba(255,255,255,.97);
+  --line:rgba(25,45,85,.15);--txt:#141b2d;--muted:#52627a;
+  --accent:#0c8fa1;--accent2:#d61c6e;--amber:#c97f00;--ok:#4d8f00;
+  --btn-bg:rgba(25,45,85,.06);--btn-hover:rgba(12,143,161,.12);
+  --shadow:0 10px 28px rgba(20,35,70,.14);
+  --mesh-stroke:rgba(20,30,50,.10);--scroll-thumb:rgba(25,45,85,.24);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.hidden{display:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible,label.lib-import:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.topbar{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:20;pointer-events:none;animation:riseIn .4s ease both}
+.topbar>*{pointer-events:auto}
+.brand{padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);min-width:0}
+.brand h1{font-size:13.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{font-size:10.5px;color:var(--muted);display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:5px;transition:border-color .15s ease,background .15s ease}
+.icon-btn:hover{border-color:var(--accent);background:var(--btn-hover)}
+.dock{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain;background:var(--panel);background-image:linear-gradient(160deg,rgba(22,179,198,.06),transparent 42%);border:1px solid var(--line);border-radius:16px;padding:12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow);z-index:15;transition:transform .22s ease,opacity .22s ease;animation:riseIn .45s ease .08s both;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.dock-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dock-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.collapse-btn{background:var(--btn-bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;font-size:11px;font-weight:600;padding:3px 9px;cursor:pointer}
+.collapse-btn:hover{border-color:var(--accent)}
+.dock.collapsed .dock-body{display:none}
+.dock.collapsed .dock-head{margin-bottom:0}
+.model-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:3px;margin-bottom:10px;border-radius:11px;background:var(--btn-bg);border:1px solid var(--line)}
+.model-tabs button{height:30px;border:none;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}
+.model-tabs button:hover{color:var(--txt)}
+.model-tabs button.tab-active{background:var(--accent);color:#fff;box-shadow:0 0 14px rgba(22,179,198,.35)}
+.presets{display:grid;gap:5px;margin-bottom:10px}
+.presets-4{grid-template-columns:repeat(4,1fr)}
+.presets-5{grid-template-columns:repeat(5,1fr);gap:4px}
+.presets button{padding:7px 3px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:10.5px;font-weight:600;cursor:pointer;line-height:1.15;transition:border-color .15s ease,background .15s ease}
+.presets-5 button{padding:6px 2px;font-size:9.5px}
+.presets button:hover{border-color:var(--accent);background:var(--btn-hover)}
+.presets button.preset-active{border-color:var(--amber);background:rgba(255,176,32,.20);box-shadow:0 0 12px rgba(255,176,32,.18)}
+.lib-block{margin-bottom:10px;padding:8px;border-radius:11px;border:1px dashed var(--line);background:var(--btn-bg)}
+.lib-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.lib-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.lib-count{font-size:10.5px}
+.lib-select{width:100%;height:32px;padding:0 28px 0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-solid);color:var(--txt);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2393a8c8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.lib-select:hover{border-color:var(--accent)}
+.lib-select option{background:var(--panel-solid);color:var(--txt)}
+.lib-actions{display:flex;align-items:center;gap:6px;margin-top:6px}
+.lib-import{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:1}
+.lib-del{flex:1}
+.lib-del:hover{border-color:var(--accent2);background:rgba(255,46,136,.14)}
+.sfiral-scroll{max-height:215px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:4px;margin-bottom:8px;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.sfiral-scroll::-webkit-scrollbar,.dock::-webkit-scrollbar,.modal::-webkit-scrollbar{width:5px}
+.sfiral-scroll::-webkit-scrollbar-track,.dock::-webkit-scrollbar-track,.modal::-webkit-scrollbar-track{background:transparent}
+.sfiral-scroll::-webkit-scrollbar-thumb,.dock::-webkit-scrollbar-thumb,.modal::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:4px}
+.sfiral-scroll::-webkit-scrollbar-thumb:hover,.dock::-webkit-scrollbar-thumb:hover,.modal::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+.slider-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin-top:6px}
+.val{font-family:ui-monospace,Consolas,"SF Mono",monospace;font-size:11px;color:var(--accent);font-weight:700;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:2px 0;background:transparent;cursor:pointer}
+input[type=range]:disabled{opacity:.45;cursor:not-allowed}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;margin-top:-5.5px;background:var(--accent);border:2px solid var(--panel-solid);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:3px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--accent);border:2px solid var(--panel-solid);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.seg-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11.5px}
+.seg-btns{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.seg-btns button{min-width:30px;height:24px;padding:0 7px;border-radius:7px;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:11px;font-weight:600;cursor:pointer}
+.seg-btns button.on,.seg-btns button.tab-active{background:var(--accent);color:#fff;border-color:transparent}
+.seg-btns button:disabled{opacity:.35;cursor:not-allowed}
+.seg-row.is-disabled,.slider-row.is-disabled{opacity:.45}
+.color-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11.5px}
+.color-group{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px}
+.color-chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 5px;border-radius:7px;border:1px solid var(--line);background:var(--btn-bg);font-size:10.5px;font-weight:600;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.color-chip:hover{border-color:var(--accent);background:var(--btn-hover)}
+.color-chip input[type=color]{width:16px;height:16px;padding:0;border:none;background:transparent;cursor:pointer;-webkit-appearance:none;appearance:none}
+.color-chip input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.color-chip input[type=color]::-webkit-color-swatch{border:1px solid var(--line);border-radius:4px}
+.color-chip input[type=color]::-moz-color-swatch{border:1px solid var(--line);border-radius:4px}
+.color-reset{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:12px;line-height:1;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.color-reset:hover{border-color:var(--accent);background:var(--btn-hover)}
+.sfiral-opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
+.mini-btn{height:30px;padding:0 6px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .15s ease,background .15s ease}
+.mini-btn:hover{border-color:var(--accent);background:var(--btn-hover)}
+.mini-btn.on{background:rgba(255,46,136,.20);border-color:var(--accent2);color:var(--txt);box-shadow:0 0 12px rgba(255,46,136,.22)}
+.inline-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.inline-meta .val{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+.chk-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;flex-shrink:0}
+.chk-label input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);cursor:pointer}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.tools button{height:32px;padding:0 3px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:10.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.tools button:hover{border-color:var(--accent)}
+.tools button.on{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 0 12px rgba(22,179,198,.30)}
+.tools button:disabled{opacity:.42;cursor:not-allowed}
+.toast{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 56px));left:50%;transform:translate(-50%,-8px);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);padding:10px 14px;border-radius:12px;background:var(--panel-solid);border:1px solid var(--accent);box-shadow:var(--shadow),0 0 18px rgba(22,179,198,.22);color:var(--txt);font-size:12px;font-weight:600;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:auto}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast-action{flex-shrink:0;height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--accent);background:var(--btn-hover);color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer}
+.toast-action:hover{background:var(--accent);color:#fff}
+.boot-error{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:14px;color:var(--txt);background:var(--bg);z-index:100}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:100%;max-width:540px;max-height:86vh;max-height:86dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel-solid);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);user-select:text;-webkit-user-select:text;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:16px;font-weight:700}
+.close-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--btn-bg);color:var(--txt);font-size:18px;line-height:1;cursor:pointer}
+.close-btn:hover{border-color:var(--accent)}
+.card{background:var(--btn-bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card:last-child{margin-bottom:0}
+.card h3{font-size:13px;color:var(--accent);margin-bottom:6px}
+.card p,.card li{font-size:12px;line-height:1.48;color:var(--txt)}
+.card .muted{color:var(--muted);font-size:11px}
+.code-sample{margin:8px 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel-solid);font-family:ui-monospace,Consolas,"SF Mono",monospace;font-size:11px;line-height:1.5;color:var(--ok);overflow-x:auto}
+.license{margin-top:4px}
+.author-row{display:flex;gap:12px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:14px;flex-shrink:0;object-fit:cover;border:1px solid var(--line);background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px}
+.links{list-style:none;margin-top:6px}
+.links li{padding:5px 0;border-bottom:1px dashed var(--line)}
+.links li:last-child{border-bottom:none}
+.links a{color:var(--accent);text-decoration:none;font-weight:600}
+.links a:hover{text-decoration:underline}
+.tag-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:11px;padding:4px 8px;border-radius:8px;background:var(--btn-bg);border:1px solid var(--line);color:var(--txt);text-decoration:none}
+.tag:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:640px){
+  .brand span{display:none}
+  .brand h1{font-size:12.5px}
+  .icon-btn{height:36px;padding:0 9px;font-size:11.5px}
+  .dock{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-width:none;max-height:52vh;max-height:52dvh;padding:10px 12px}
+  .sfiral-scroll{max-height:150px}
+}
+@media (max-width:375px){
+  .tools{grid-template-columns:repeat(2,1fr)}
+  .presets-5 button{font-size:8.8px}
+  .icon-btn{padding:0 7px;font-size:11px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .dock{width:280px;max-height:calc(100dvh - 70px)}
+  .sfiral-scroll{max-height:120px}
+  .mini-btn{font-size:10px;padding:0 4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .topbar,.dock{animation:none}
+  .toast,.dock,.icon-btn,.mini-btn,.tools button,.presets button{transition:none}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <h1 id="modelTitle">Мёбиусная топология</h1>
+    <span id="presetLabel">1. Гранула среды · Монополь</span>
+  </div>
+  <div class="top-actions">
+    <button id="bShot" class="icon-btn" type="button" title="Сохранить снимок PNG">⤓ PNG</button>
+    <button id="themeBtn" class="icon-btn" type="button">☀ Светлая</button>
+    <button id="infoBtn" class="icon-btn" type="button">ℹ Инфо</button>
+  </div>
+</header>
+
+<aside id="dock" class="dock">
+  <div class="dock-head">
+    <span class="dock-title">Управление</span>
+    <button id="collapseBtn" class="collapse-btn" type="button">Свернуть</button>
+  </div>
+  <div class="dock-body">
+    <div class="model-tabs" role="tablist" aria-label="Базовая система">
+      <button id="tabMobius" class="tab-active" role="tab" aria-selected="true" type="button">Мёбиус</button>
+      <button id="tabSfiral" role="tab" aria-selected="false" type="button">Сфираль</button>
+    </div>
+
+    <section id="mobiusControls">
+      <div class="presets presets-4">
+        <button id="p1" type="button" title="Гранула среды — Мёбиусный Монополь">1. Монополь</button>
+        <button id="p2" type="button" title="1-е двуделение · c₁ = 100%">2. c₁ 1-е дел.</button>
+        <button id="p3" type="button" title="2-е двуделение · c₂ = 100%">3. c₂ 2-е дел.</button>
+        <button id="p4" type="button" title="Диполь и динамо (+ / −)">4. Диполь</button>
+      </div>
+      <div class="slider-row">
+        <span><span class="dot" style="background:#ffb020"></span>c₁ (центр)</span>
+        <span class="val" id="vC1">0%</span>
+      </div>
+      <input type="range" id="rC1" min="0" max="1" step="0.01" value="0" aria-label="Разрез c1">
+      <div class="slider-row">
+        <span><span class="dot" style="background:#ff2e88"></span>c₂ (по длине c₁)</span>
+        <span class="val" id="vC2">0%</span>
+      </div>
+      <input type="range" id="rC2" min="0" max="1" step="0.01" value="0" aria-label="Разрез c2">
+      <div class="slider-row">
+        <span><span class="dot" style="background:#9ef01a"></span>Жёсткость материала</span>
+        <span class="val" id="vStiff">250%</span>
+      </div>
+      <input type="range" id="rStiff" min="0.2" max="3" step="0.05" value="2.5" aria-label="Жёсткость материала">
+      <div class="seg-row">
+        <span>Режим разреза · <span class="val" id="vCutMode">Бумага</span></span>
+        <div class="seg-btns">
+          <button id="cmPaper" class="tab-active" type="button" aria-pressed="true">Бумага</button>
+          <button id="cmCloth" type="button" aria-pressed="false">Ткань</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sfiralControls" class="hidden">
+      <div class="presets presets-5">
+        <button id="sp1" type="button">1. C²-Сфираль</button>
+        <button id="sp2" type="button">2. Цепочка ×2</button>
+        <button id="sp3" type="button">3. Цепочка ×4</button>
+        <button id="sp4" type="button">4. Кольцо ×6</button>
+        <button id="sp5" type="button">5. Дирак · SU(2)</button>
+      </div>
+      <div class="lib-block">
+        <div class="lib-head">
+          <span class="lib-label">Библиотека моделей</span>
+          <span class="val lib-count" id="vLibCount">0</span>
+        </div>
+        <select id="libSelect" class="lib-select" aria-label="Выбор модели из библиотеки"></select>
+        <div class="lib-actions">
+          <label class="mini-btn lib-import" for="libImportFile" title="Три числа X Y Z на строку">+ Импорт .txt</label>
+          <input type="file" id="libImportFile" class="hidden" accept=".txt,text/plain">
+          <button id="libDelBtn" class="mini-btn lib-del hidden" type="button">✕ Удалить</button>
+        </div>
+      </div>
+      <div id="sfiralSliders" class="sfiral-scroll"></div>
+      <div class="sfiral-opts">
+        <button id="bPlay" class="mini-btn" type="button">▶ Анимация</button>
+        <button id="bCurv" class="mini-btn" type="button">🌈 Кривизна κ</button>
+        <button id="bMix" class="mini-btn" type="button" title="Случайная конфигурация параметров">🎲 Микс</button>
+      </div>
+      <div class="inline-meta">
+        <label class="chk-label"><input type="checkbox" id="chkPivot" checked> Маркер центра (пивот)</label>
+        <span class="val" id="statVal">—</span>
+      </div>
+    </section>
+
+    <div class="tools">
+      <button id="mGrab" class="on" type="button">✋ Тянуть</button>
+      <button id="mOrbit" type="button">🔄 Крутить</button>
+      <button id="bCenter" type="button">⌖ Центр</button>
+      <button id="bReset" type="button">↺ Сброс</button>
+    </div>
+  </div>
+</aside>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<div id="infoModal" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="modal-head">
+      <h2 id="infoTitle">О моделях и авторах</h2>
+      <button id="closeInfo" class="close-btn" type="button" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="card">
+      <h3 id="cardTitle">Гранула среды — Мёбиусный Монополь</h3>
+      <p id="cardText"></p>
+      <p class="muted" id="cardSrc"></p>
+    </div>
+
+    <div class="card">
+      <h3>Мёбиусная топология — автор концепции</h3>
+      <div class="author-row">
+        <div class="avatar">ЛА</div>
+        <div>
+          <p><strong>Кулак Лариса Анатольевна</strong> (Antoniya Ilyinskaya)</p>
+          <p class="muted">Автор Мёбиусной топологии, ФПК и концепции двуделения магнитного монополя</p>
+          <p class="muted">Монография: «Субстанция. Атом. Теория Всего» (4-е изд., Toronto, 2020)</p>
+        </div>
+      </div>
+      <ul class="links">
+        <li><a href="https://www.trinitas.ru/rus/doc/0016/001h/00165812.htm" target="_blank" rel="noopener">1. Квантовая среда. Геометрия Мёбиуса. Магнитный монополь</a> <span class="muted">(публ. 29479)</span></li>
+        <li>2. Квантовая запутанность. Символ «Инь-Ян». Фазы Фибрации <span class="muted">(публ. 29484)</span></li>
+        <li>3. Базовый элемент природы. Гравитация. Модель атома <span class="muted">(публ. 29499)</span></li>
+        <li>4. Гидромагнитное динамо. Способ образования атомов <span class="muted">(публ. 29512)</span></li>
+        <li>Фибрация Хопфа и фибрация мёбиусного энергопаттерна <span class="muted">(публ. 27501)</span></li>
+        <li>Квантование зарядов в формате двуделения магнитного монополя <span class="muted">(публ. 29632)</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Сфиральная концепция — автор исходной модели</h3>
+      <p><strong>Басаргин Олег Сергеевич</strong></p>
+      <p class="muted">Автор концепции «Сфираль» и «Времягенетика» · Россия</p>
+      <div class="tag-bar">
+        <a class="tag" href="https://orcid.org/0009-0004-7468-2507" target="_blank" rel="noopener">ORCID 0009-0004-7468-2507</a>
+        <a class="tag" href="https://doi.org/10.5281/zenodo.15133508" target="_blank" rel="noopener">Zenodo 10.5281/zenodo.15133508</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Автор интерактивного приложения</h3>
+      <p><strong>Станислав Леонидович Черненко</strong></p>
+      <p class="muted">Сооснователь и исследователь · Лаборатория AGI «Сфиралиум» · Костанай, Казахстан</p>
+      <div class="tag-bar">
+        <a class="tag" href="https://orcid.org/0009-0004-2663-1430" target="_blank" rel="noopener">ORCID 0009-0004-2663-1430</a>
+        <a class="tag" href="https://doi.org/10.5281/zenodo.24786323" target="_blank" rel="noopener">C²-гладкость · Zenodo 24786323</a>
+        <a class="tag" href="https://t.me/vremyagenetika" target="_blank" rel="noopener">TG: vremyagenetika</a>
+        <a class="tag" href="https://t.me/sfirod" target="_blank" rel="noopener">TG: sfirod</a>
+        <a class="tag" href="https://vk.ru/sfiralium" target="_blank" rel="noopener">VK: sfiralium</a>
+        <a class="tag" href="https://www.youtube.com/@Сфираль-катализатор" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Импорт своих моделей (.txt)</h3>
+      <p>Три числа на строку — координаты точки X Y Z. Разделители: пробел, запятая или табуляция, скобки допускаются. Строки с формулами и заголовками пропускаются. Контур считается замкнутым, если первая и последняя точки совпадают.</p>
+      <pre class="code-sample">70 0 -70
+65.2 12.4 -63.1
+(51.97, 0, -40.45)</pre>
+      <p class="muted">Подходит для выгрузок точек из Desmos и CAD. Модель сохраняется в браузере и появляется в списке библиотеки.</p>
+    </div>
+
+    <p class="muted license">Лицензия: Sfiralium Public License v1.0 (открытая наука, некоммерческое и невоенное использование).</p>
+  </div>
+</div>
+
+<noscript><div class="boot-error">Для работы приложения нужен JavaScript.</div></noscript>
+
+<script>
+/* ============================ CONFIG ============================ */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const fmtNum = (digits = 2) => (v) => Number(v).toFixed(digits);
+  const fmtInt = (v) => String(Math.round(v));
+  const fmtPi = (v) => `${Number(v).toFixed(2)}π`;
+  const fmtPct = (v) => `${Math.round(v * 100)}%`;
+  const fmtRatio = (v) => Math.abs(v - 7 / 9) < 0.006 ? '7/9' : Number(v).toFixed(2);
+  const fmtTurns = (v) => {
+    const a = Math.abs(Number(v));
+    const deg = Math.round(a * 360);
+    const num = Math.abs(a % 1) < 1e-6 ? String(Math.round(a)) : a.toFixed(1);
+    return `${num} (${deg}°)`;
+  };
+  const CAMERA = {
+    DEFAULT_YAW: 0.65, DEFAULT_PITCH: 0.42, DEFAULT_DIST: 6.2,
+    MIN_DIST: 1.8, MAX_DIST: 20.0, MIN_PITCH: -1.48, MAX_PITCH: 1.48,
+    FOV_DESKTOP: 0.90, FOV_MOBILE: 0.98,
+    CENTER_Y_DESKTOP: 0.50, CENTER_Y_MOBILE: 0.42, TARGET_RADIUS: 2.35
+  };
+  const MOBIUS = {
+    N: 56, M: 8, R0: 2.0, HALF_W: 0.56,
+    DAMPING: 0.90, ITERS: 28, MIN_COLLISION_DIST: 0.30, CUT_SEP_DIST: 0.16,
+    MIN_STIFF: 0.2, MAX_STIFF: 3.0, DEFAULT_STIFF: 2.5, DEFAULT_CUT_MODE: 'paper',
+    BAND_COLORS: [[255,176,32],[22,179,198],[53,208,255],[255,46,136]],
+    DYNAMO_COLORS: { pos: [255,162,24], neg: [30,198,255] }
+  };
+  const MOBIUS_PRESETS = {
+    1: { short: '1. Гранула среды · Монополь', title: 'Гранула среды — Мёбиусный Монополь',
+      text: 'Исходная целая лента моделирует спинирующий Мёбиусный Монополь — гранулу квантовой среды. Её можно вращать вокруг реального центра и тянуть за любой край.',
+      src: '«Субстанция. Атом. Теория Всего»; публ. 29479.', c1: 0, c2: 0, dynamo: false },
+    2: { short: '2. 1-е двуделение · c₁ = 100%', title: '1-е двуделение (Фибрация и инфогеном)',
+      text: 'После разреза c₁ по центру лента не распадается на два кольца, а остаётся единым удвоенным контуром.',
+      src: 'Публ. 29484 и 29632.', c1: 1, c2: 0, dynamo: false },
+    3: { short: '3. 2-е двуделение · c₂ = 100%', title: '2-е двуделение (Фибрация Хопфа)',
+      text: 'Один непрерывный разрез c₂ проходит по всей двойной длине уже разрезанной c₁ ленты (0–50% первый виток, 50–100% второй).',
+      src: 'Публ. 27501 и 29499.', c1: 1, c2: 1, dynamo: false },
+    4: { short: '4. Диполь и динамо (+ / −)', title: 'Гидромагнитное динамо и Мёбиусный диполь',
+      text: 'Биполярная окраска (+ янтарный и − голубой) с непрерывным вращением вокруг центра и лёгкой осцилляцией витков.',
+      src: 'Публ. 29512 и 29657.', c1: 1, c2: 0, dynamo: true }
+  };
+  const SFIRAL = {
+    COLORS: {
+      leftCoil: [255,176,32], sZone: [158,240,26], rightCoil: [22,179,198],
+      diracBack: [68,92,172], duplexRed: [222,34,34], duplexBlue: [24,114,224], duplexEdge: [188,198,212]
+    },
+    CURVATURE_STOPS: [
+      { t: 0.00, rgb: [30,120,255] }, { t: 0.25, rgb: [22,205,218] },
+      { t: 0.50, rgb: [158,240,26] }, { t: 0.75, rgb: [255,176,32] }, { t: 1.00, rgb: [255,46,136] }
+    ],
+    BASE_PARAMS: {
+      c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 7/9, omega0Mul: 0,
+      Rb: 1.1, meshDensity: 2, colorMode: 0, sFlip: 0, sFlipAlt: 0,
+      diracBase: 2, diracRigidity: 0, twistZone: 0, twistMode: 0, twistProfile: 0, twistWidth: 0.45,
+      diracTurns: 2.0, diracPhase: 0
+    }
+  };
+  const CTRL = {
+    colorMode: { key: 'colorMode', type: 'seg', label: 'Окраска ленты', options: [{ value: 0, label: 'Зоны' }, { value: 1, label: 'Красн/Син' }] },
+    ribbonColors: { key: 'ribbonColors', type: 'colors', label: 'Цвета ленты' },
+    meshDensity: { key: 'meshDensity', type: 'seg', label: 'Сетка (полигоны)', options: [{ value: 1, label: '1×' }, { value: 2, label: '2×' }, { value: 3, label: '3×' }] },
+    sFlip: { key: 'sFlip', type: 'seg', label: 'S-петля (переворот)', options: [{ value: 0, label: '0°' }, { value: 1, label: '180°' }] },
+    sFlipAlt: { key: 'sFlipAlt', type: 'seg', label: 'Знак в соседних S', options: [{ value: 0, label: 'Один знак' }, { value: 1, label: 'Черед. ±' }] },
+    c1: { key: 'c1', type: 'range', label: 'Разрез c₁ (по центру)', min: 0, max: 1, step: 0.01, fmt: fmtPct, color: '#ffb020' },
+    c2: { key: 'c2', type: 'range', label: 'Разрез c₂ (вдоль половин)', min: 0, max: 1, step: 0.01, fmt: fmtPct, color: '#ff2e88' },
+    cutGap: { key: 'cutGap', type: 'range', label: 'Развод разрезанных лент', min: 0.2, max: 2.4, step: 0.05, fmt: fmtNum(2), color: '#9ef01a' },
+    Rb: { key: 'Rb', type: 'range', label: 'R_b (ширина ленты)', min: 0.25, max: 3.0, step: 0.05, fmt: fmtNum(2), color: '#ff2e88' },
+    omega0Mul: { key: 'omega0Mul', type: 'range', label: 'ω₀ (закрутка ленты)', min: 0, max: 5, step: 0.1, fmt: fmtPi, color: '#9ef01a' },
+    R0: { key: 'R0', type: 'range', label: 'R₀ (радиус витка)', min: 30, max: 120, step: 1, fmt: fmtInt, color: '#16b3c6' },
+    lambda: { key: 'lambda', type: 'range', label: 'λ (масштаб)', min: 0.1, max: 2.0, step: 0.05, fmt: fmtNum(2), color: '#35d0ff' },
+    kz: { key: 'kz', type: 'range', label: 'k_z (шаг по оси Z)', min: 0.25, max: 1.6, step: 0.005, fmt: fmtRatio, color: '#ffb020' },
+    diracBase: { key: 'diracBase', type: 'seg', label: 'Основа / сборка', options: [
+      { value: 1, label: 'Сфираль C²' }, { value: 2, label: 'Прямой Дирак' },
+      { value: 3, label: 'Цепочка ×2' }, { value: 4, label: 'Цепочка ×4' }, { value: 5, label: 'Кольцо ×6' }] },
+    diracRigidity: { key: 'diracRigidity', type: 'seg', label: 'Каркас оси', options: [
+      { value: 1, label: 'Жёсткий C²' }, { value: 0, label: 'Обвод SU(2)', straightOnly: true }] },
+    twistMode: { key: 'twistMode', type: 'seg', label: 'Направление скрутки', options: [
+      { value: 0, label: 'Правая', title: 'Односторонняя правая скрутка (+Tw)' },
+      { value: 2, label: 'Левая', title: 'Односторонняя левая скрутка (−Tw)' },
+      { value: 1, label: 'L↔R', title: 'Зеркально-антисимметричная: левая на V⁻, правая на V⁺ (ΣTw = 0)' },
+      { value: 3, label: 'R↔L', title: 'Зеркально-антисимметричная: правая на V⁻, левая на V⁺ (ΣTw = 0)' }] },
+    twistZone: { key: 'twistZone', type: 'seg', label: 'Зона скрутки', options: [
+      { value: 0, label: 'S-петля', title: 'Концентрация в S-переходе' },
+      { value: 1, label: 'Витки', title: 'S-петля ровная, кручение на V⁻ и V⁺' },
+      { value: 2, label: 'Вся модель', title: 'Равномерная скрутка по всей длине' }] },
+    twistProfile: { key: 'twistProfile', type: 'seg', label: 'Профиль скрутки', zoneLocalOnly: true, options: [
+      { value: 0, label: 'Центр', title: 'Пик в центре выбранной зоны' },
+      { value: 1, label: 'Плавный', title: 'Равномерное плато с плавными краями' }] },
+    twistWidth: { key: 'twistWidth', type: 'range', label: 'Ширина зоны скрутки', zoneLocalOnly: true, min: 0.15, max: 1.0, step: 0.02, fmt: fmtPct, color: '#35d0ff' },
+    diracTurns: { key: 'diracTurns', type: 'range', label: 'Скрутка n (оборотов)', min: 0, max: 4, step: 0.5, fmt: fmtTurns, color: '#ffb020' },
+    diracPhase: { key: 'diracPhase', type: 'range', label: 'Анимация / фаза τ', min: 0, max: 1, step: 0.005, fmt: fmtPct, color: '#9ef01a' }
+  };
+  const SFIRAL_PRESETS = {
+    1: { key: 'classic', btnLabel: '1. C²-Сфираль', short: '1. Открытая C²-лента · V⁻ — S — V⁺',
+      title: 'Открытая Сфираль (C²-лента)',
+      text: 'Два зеркально-антисимметричных витка (V⁻ и V⁺) с полиномиальным C²-переходом 5-й степени в S-петле. Переключатель «S-петля» меняет проход без переворота (0°) или с переворотом на 180°.',
+      src: 'О. С. Басаргин (Zenodo 15133508); С. Л. Черненко (Zenodo 24786323).',
+      defaultCurvature: false,
+      defaults: { c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 7/9, omega0Mul: 0.8, Rb: 1.1, meshDensity: 2, colorMode: 0, sFlip: 0 },
+      controls: [CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity, CTRL.sFlip, CTRL.c1, CTRL.c2, CTRL.cutGap, CTRL.Rb, CTRL.omega0Mul, CTRL.R0, CTRL.kz, CTRL.lambda] },
+    2: { key: 'chain2', btnLabel: '2. Цепочка ×2', short: '2. Цепочка из 2 C²-Сфиралей · k_z = 7/9',
+      title: 'Цепочка из 2 Сфиралей (гладкая стыковка C²)',
+      text: 'Две C²-Сфираль со сдвигами ±90·k_z (вторая повёрнута на 180° вокруг оси X для точного C²-стыка). Переключатели «S-петля» и «Знак в соседних S» сравнивают накопление переворотов и взаимную компенсацию.',
+      src: 'Desmos-модель цепочки из 2 Сфиралей (C²-формула).',
+      defaultCurvature: false,
+      defaults: { c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 7/9, omega0Mul: 0, Rb: 1.05, meshDensity: 2, colorMode: 0, sFlip: 0, sFlipAlt: 0 },
+      controls: [CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity, CTRL.sFlip, CTRL.sFlipAlt, CTRL.c1, CTRL.c2, CTRL.cutGap, CTRL.Rb, CTRL.omega0Mul, CTRL.R0, CTRL.kz] },
+    3: { key: 'chain4', btnLabel: '3. Цепочка ×4', short: '3. Цепочка из 4 C²-Сфиралей · k_z = 1',
+      title: 'Цепочка из 4 Сфиралей (гладкая стыковка C²)',
+      text: 'Четыре последовательно состыкованные C²-Сфираль со сдвигами (2m − 3)·90·k_z. Стыки непрерывны по кривизне.',
+      src: 'Desmos-модель цепочки из 4 Сфиралей (C²-формула).',
+      defaultCurvature: false,
+      defaults: { c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 1.0, omega0Mul: 0, Rb: 1.0, meshDensity: 2, colorMode: 0, sFlip: 0, sFlipAlt: 0 },
+      controls: [CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity, CTRL.sFlip, CTRL.sFlipAlt, CTRL.c1, CTRL.c2, CTRL.cutGap, CTRL.Rb, CTRL.omega0Mul, CTRL.R0, CTRL.kz] },
+    4: { key: 'ring6', btnLabel: '4. Кольцо ×6', short: '4. Замкнутое кольцо из 6 C²-Сфиралей',
+      title: 'Замкнутое кольцо из 6 Сфиралей',
+      text: 'Шесть C²-Сфиралей образуют замкнутый шестиугольный контур. Разрез c₁ делит ориентируемое кольцо на 2 отдельных кольца, а c₂ — на 4.',
+      src: 'Desmos-модель кольца из 6 Сфиралей (C²-формула).',
+      defaultCurvature: false,
+      defaults: { c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 1.0, omega0Mul: 0, Rb: 0.95, meshDensity: 2, colorMode: 0, sFlip: 0, sFlipAlt: 0 },
+      controls: [CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity, CTRL.sFlip, CTRL.sFlipAlt, CTRL.c1, CTRL.c2, CTRL.cutGap, CTRL.Rb, CTRL.omega0Mul, CTRL.R0, CTRL.kz] },
+    5: { key: 'dirac', btnLabel: '5. Дирак · SU(2)', short: '5. Дирак · Скрутка ремня, Сфиралей, цепочек и кольца',
+      title: 'Дирак и скрутка на разных основах',
+      text: '«Обвод SU(2)» доступен только для «Прямой Дирак» — для Сфираль, цепочек и кольца фиксируется «Жёсткий C²». Направление (Правая, Левая, L↔R, R↔L), зона (S-петля, Витки, Вся модель), профиль и ширина зоны.',
+      src: 'Группа π₁(SO(3)) = ℤ₂; теорема Кэлугэряну — Уайта Lk = Tw + Wr.',
+      defaultCurvature: false,
+      defaults: { c1: 0, c2: 0, cutGap: 1.0, R0: 70, lambda: 1.0, kz: 7/9, omega0Mul: 0, Rb: 1.45,
+        meshDensity: 2, colorMode: 1, sFlip: 0, sFlipAlt: 0,
+        diracBase: 2, diracRigidity: 0, twistZone: 0, twistMode: 0, twistProfile: 0, twistWidth: 0.45,
+        diracTurns: 2.0, diracPhase: 0 },
+      controls: [CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity, CTRL.diracBase, CTRL.diracRigidity, CTRL.twistMode,
+        CTRL.twistZone, CTRL.twistProfile, CTRL.twistWidth, CTRL.diracTurns, CTRL.diracPhase,
+        CTRL.sFlip, CTRL.sFlipAlt, CTRL.c1, CTRL.c2, CTRL.cutGap, CTRL.Rb, CTRL.kz] }
+  };
+  const SFIRAL_LIBRARY_CONTROLS = [
+    CTRL.colorMode, CTRL.ribbonColors, CTRL.meshDensity,
+    CTRL.Rb, CTRL.c1, CTRL.c2, CTRL.cutGap,
+    CTRL.twistMode, CTRL.twistZone, CTRL.twistProfile, CTRL.twistWidth,
+    CTRL.diracTurns, CTRL.diracPhase
+  ];
+  App.CONFIG = { CAMERA, MOBIUS, MOBIUS_PRESETS, SFIRAL, SFIRAL_PRESETS, SFIRAL_LIBRARY_CONTROLS };
+})();
+</script>
+
+<script>
+/* ============================ CAMERA ============================ */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const CFG = App.CONFIG.CAMERA;
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  const state = {
+    yaw: CFG.DEFAULT_YAW, pitch: CFG.DEFAULT_PITCH, dist: CFG.DEFAULT_DIST,
+    target: { x: 0, y: 0, z: 0 }, goalTarget: { x: 0, y: 0, z: 0 },
+    goalDist: CFG.DEFAULT_DIST, hasGoalDist: false
+  };
+  function getViewport(w, h) {
+    const isMobile = w < 640;
+    const fov = Math.min(w, h) * (isMobile ? CFG.FOV_MOBILE : CFG.FOV_DESKTOP);
+    return { fov, cx: w * 0.5, cy: h * (isMobile ? CFG.CENTER_Y_MOBILE : CFG.CENTER_Y_DESKTOP), isMobile };
+  }
+  function getBasis() {
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const tx = state.target.x, ty = state.target.y, tz = state.target.z;
+    const ox = state.dist * cp * sy, oy = state.dist * sp, oz = state.dist * cp * cy;
+    const ex = tx + ox, ey = ty + oy, ez = tz + oz;
+    const fl = Math.hypot(ox, oy, oz) || 1;
+    const fx = -ox / fl, fy = -oy / fl, fz = -oz / fl;
+    let rx = -fz, ry = 0, rz = fx;
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+    return { ex, ey, ez, fx, fy, fz, rx, ry, rz, ux, uy, uz, tx, ty, tz };
+  }
+  function projectPoint(x, y, z, cam, w, h, out) {
+    const vp = getViewport(w, h);
+    const dx = x - cam.ex, dy = y - cam.ey, dz = z - cam.ez;
+    const pz = dx * cam.fx + dy * cam.fy + dz * cam.fz;
+    const px = dx * cam.rx + dy * cam.ry + dz * cam.rz;
+    const py = dx * cam.ux + dy * cam.uy + dz * cam.uz;
+    const s = vp.fov / (pz > 0.1 ? pz : 0.1);
+    const res = out || { sx: 0, sy: 0, sz: 0 };
+    res.sx = vp.cx + px * s; res.sy = vp.cy - py * s; res.sz = pz;
+    return res;
+  }
+  function projectList(points, cam, w, h) {
+    const vp = getViewport(w, h);
+    const fov = vp.fov, cx = vp.cx, cy = vp.cy;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const dx = p.x - cam.ex, dy = p.y - cam.ey, dz = p.z - cam.ez;
+      const pz = dx * cam.fx + dy * cam.fy + dz * cam.fz;
+      const px = dx * cam.rx + dy * cam.ry + dz * cam.rz;
+      const py = dx * cam.ux + dy * cam.uy + dz * cam.uz;
+      const s = pz > 0.1 ? fov / pz : fov / 0.1;
+      p.sx = cx + px * s; p.sy = cy - py * s; p.sz = pz;
+    }
+  }
+  function screenDeltaToWorld(dx, dy, depth, w, h, cam, out) {
+    const vp = getViewport(w, h);
+    const scale = (depth > 0.1 ? depth : state.dist) / vp.fov;
+    const res = out || { x: 0, y: 0, z: 0 };
+    res.x = (cam.rx * dx - cam.ux * dy) * scale;
+    res.y = (cam.ry * dx - cam.uy * dy) * scale;
+    res.z = (cam.rz * dx - cam.uz * dy) * scale;
+    return res;
+  }
+  function computeBounds(points) {
+    const n = points ? points.length : 0;
+    if (n === 0) return null;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    let sumX = 0, sumY = 0, sumZ = 0;
+    for (let i = 0; i < n; i++) {
+      const p = points[i];
+      if (!p) continue;
+      if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+      if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+      sumX += p.x; sumY += p.y; sumZ += p.z;
+    }
+    if (!Number.isFinite(minX)) return null;
+    const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+    let maxRSq = 0;
+    for (let i = 0; i < n; i++) {
+      const p = points[i];
+      if (!p) continue;
+      const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
+      const rSq = dx * dx + dy * dy + dz * dz;
+      if (rSq > maxRSq) maxRSq = rSq;
+    }
+    return { cx, cy, cz, massX: sumX / n, massY: sumY / n, massZ: sumZ / n,
+      minX, maxX, minY, maxY, minZ, maxZ, radius: Math.sqrt(maxRSq), count: n };
+  }
+  function setTarget(x, y, z, instant = false) {
+    state.goalTarget.x = x; state.goalTarget.y = y; state.goalTarget.z = z;
+    if (instant) { state.target.x = x; state.target.y = y; state.target.z = z; }
+  }
+  function setTargetFromBounds(bounds, instant = false) {
+    if (!bounds) { setTarget(0, 0, 0, instant); return; }
+    setTarget(bounds.cx, bounds.cy, bounds.cz, instant);
+  }
+  function setDistance(d, instant = false) {
+    const clamped = clamp(d, CFG.MIN_DIST, CFG.MAX_DIST);
+    state.goalDist = clamped;
+    if (instant) { state.dist = clamped; state.hasGoalDist = false; }
+    else state.hasGoalDist = true;
+  }
+  function fitRadius(radius, instant = false) {
+    setDistance(Math.max(0.5, radius || CFG.TARGET_RADIUS) * 2.6, instant);
+  }
+  function orbit(dx, dy, speed = 0.008) {
+    state.yaw -= dx * speed;
+    state.pitch = clamp(state.pitch + dy * speed, CFG.MIN_PITCH, CFG.MAX_PITCH);
+  }
+  function rotateYaw(delta) { state.yaw += delta; }
+  function zoomWheel(deltaY) {
+    state.hasGoalDist = false;
+    state.dist = clamp(state.dist * Math.exp(deltaY * 0.001), CFG.MIN_DIST, CFG.MAX_DIST);
+    state.goalDist = state.dist;
+  }
+  function zoomPinch(ratio) {
+    if (!Number.isFinite(ratio) || ratio <= 0) return;
+    state.hasGoalDist = false;
+    state.dist = clamp(state.dist / ratio, CFG.MIN_DIST, CFG.MAX_DIST);
+    state.goalDist = state.dist;
+  }
+  function pan(dx, dy, w, h) {
+    const cam = getBasis();
+    const d = screenDeltaToWorld(dx, dy, state.dist, w, h, cam);
+    state.target.x -= d.x; state.target.y -= d.y; state.target.z -= d.z;
+    state.goalTarget.x = state.target.x; state.goalTarget.y = state.target.y; state.goalTarget.z = state.target.z;
+  }
+  function step(dt = 0.016) {
+    const safeDt = clamp(dt, 0.001, 0.1);
+    const alpha = 1 - Math.exp(-10 * safeDt);
+    const dx = state.goalTarget.x - state.target.x;
+    const dy = state.goalTarget.y - state.target.y;
+    const dz = state.goalTarget.z - state.target.z;
+    if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-4) {
+      state.target.x += dx * alpha; state.target.y += dy * alpha; state.target.z += dz * alpha;
+    } else {
+      state.target.x = state.goalTarget.x; state.target.y = state.goalTarget.y; state.target.z = state.goalTarget.z;
+    }
+    if (state.hasGoalDist) {
+      const dd = state.goalDist - state.dist;
+      if (Math.abs(dd) > 1e-3) state.dist += dd * alpha;
+      else { state.dist = state.goalDist; state.hasGoalDist = false; }
+    }
+  }
+  function reset(bounds, instant = false) {
+    state.yaw = CFG.DEFAULT_YAW; state.pitch = CFG.DEFAULT_PITCH;
+    if (bounds) { setTargetFromBounds(bounds, instant); fitRadius(bounds.radius, instant); }
+    else { setTarget(0, 0, 0, instant); setDistance(CFG.DEFAULT_DIST, instant); }
+  }
+  App.camera = { state, getViewport, getBasis, projectPoint, projectList, screenDeltaToWorld,
+    computeBounds, setTarget, setTargetFromBounds, setDistance, fitRadius, orbit, rotateYaw,
+    zoomWheel, zoomPinch, pan, step, reset };
+})();
+</script>
+
+<script>
+/* ======================== MODELS LIBRARY ======================== */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const STORAGE_KEY = 'sfiralium_models_lib_v1';
+  const PI = Math.PI;
+  const PI_SQ_8 = (PI * PI) / 8;
+  const R0 = 70;
+  const KZ = 7 / 9;
+  const MAX_TXT_POINTS = 20000;
+  const FRACTAL_NEST4_SCALES = [1, 0.5, 0.5, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125];
+  function evalX0(u) {
+    if (u <= 0.8) return R0 * Math.cos(2.5 * PI * u);
+    const d = u - 0.8, q = 1 - 5 * d, s = 5 * d;
+    return R0 * (q ** 3) * (1 + 15 * d + (6 - PI_SQ_8) * s * s);
+  }
+  function evalY0(u) {
+    if (u <= 0.8) return R0 * Math.sin(2.5 * PI * u);
+    const d = u - 0.8, q = 1 - 5 * d;
+    return 2.5 * PI * R0 * d * q * (1 + 5 * d * q);
+  }
+  function evalZ0(u) { return 90 * (1 - u); }
+  function evalX1(s) { return s >= 0 ? evalX0(1 - s) : -evalX0(1 + s); }
+  function evalY1(s) { return s >= 0 ? evalY0(1 - s) : -evalY0(1 + s); }
+  function evalZ1(s) { return s >= 0 ? evalZ0(1 - s) : -evalZ0(1 + s); }
+  function sampleBranch(fn, samples) {
+    const pts = [];
+    for (let i = 0; i <= samples; i++) {
+      const t = -1 + (2 * i) / samples;
+      pts.push(fn(evalX1(t), evalY1(t), evalZ1(t), KZ * evalZ1(t)));
+    }
+    return pts;
+  }
+  const BUILTIN_MODELS = [
+    { id: 'ring4_c2', name: 'Кольцо из 4 сфиралей', title: 'Модель кольцо из 4х сфиралей', short: '×4',
+      src: 'Модель кольцо из 4х сфиралей _2.txt', description: 'Четыре C²-сфирали в кольцевой стыковке (±70, k_z = 7/9).',
+      branches: [
+        (x, y, z, kz) => [70 + x, y, -70 + kz],
+        (x, y, z, kz) => [70 - kz, y, 70 + x],
+        (x, y, z, kz) => [-70 - x, y, 70 - kz],
+        (x, y, z, kz) => [-70 + kz, y, -70 - x] ] },
+    { id: 'ring3_c2', name: 'Кольцо из 3 сфиралей', title: 'Модель кольцо из трёх сфиралей', short: '×3',
+      src: 'модель кольцо из трех сфиралей.txt', description: 'Три C²-сфирали в треугольном кольце.',
+      branches: [
+        (x, y, z) => [51.97 + x, y, -40.45 + z],
+        (x, y, z) => [-60.95 - 0.5 * x + 0.866025 * z, y, -24.79 - 0.866025 * x - 0.5 * z],
+        (x, y, z) => [8.98 - 0.5 * x - 0.866025 * z, y, 65.25 + 0.866025 * x - 0.5 * z] ] },
+    { id: 'superpos_vert2', name: 'Суперпозиция вертикаль (2 сфирали)', title: 'Суперпозиция вертикаль из двух сфиралей', short: '2V',
+      src: 'суперпозиция вертикаль красный из двух сфиралей с общим витком.txt', description: 'Две зеркальные ветви с общим витком и смещением ±42.',
+      branches: [
+        (x, y, z, kz) => [x, y, -42 + kz],
+        (x, y, z, kz) => [x, -y, 42 - kz] ] },
+    { id: 'chain3_horiz', name: 'Цепочка ×3 (горизонталь)', title: 'Цепочка из 3 сфиралей — горизонтальный способ', short: 'C3H',
+      src: 'цепочка из 3 сфиралей горизонтальный способ состыковки _2.txt', description: 'Горизонтальная стыковка трёх сфиралей (±140).',
+      branches: [
+        (x, y, z, kz) => [x, y, kz],
+        (x, y, z, kz) => [140 - x, -y, kz],
+        (x, y, z, kz) => [-140 - x, -y, kz] ] },
+    { id: 'chain3_diag', name: 'Цепочка ×3 (диагональ)', title: 'Цепочка из 3 сфиралей — диагональный способ', short: 'C3D',
+      src: 'цепочка из 3 сфиралей диагональный способ состыковки _2.txt', description: 'Диагональная стыковка трёх сфиралей в плоскости XZ.',
+      branches: [
+        (x, y, z, kz) => [x, y, kz],
+        (x, y, z, kz) => [140 + x, y, 140 + kz],
+        (x, y, z, kz) => [-140 + x, y, -140 + kz] ] },
+    { id: 'chain2_vert', name: 'Цепочка ×2 (вертикаль)', title: 'Цепочка из 2 сфиралей — вертикальный способ', short: 'C2V',
+      src: 'цепочка из 2 сфиралей вертикальный способ состыковки _2.txt', description: 'Вертикальная состыковка двух сфиралей (±70).',
+      branches: [
+        (x, y, z, kz) => [x, y, -70 + kz],
+        (x, y, z, kz) => [x, -y, 70 - kz] ] },
+    { id: 'fractal_nest4', name: 'Фрактальная вложенность 4 ур.', title: 'Фрактальная вложенность 4 уровня', short: 'F4',
+      src: 'Фрактальная вложенность 4 ур _2.txt', description: '15 вложенных сфиралей масштабов 1, 0.5, 0.25 и 0.125.',
+      scales: FRACTAL_NEST4_SCALES,
+      branches: [
+        (x, y, z, kz) => [-0.34 + x, y, 0.03 + kz],
+        (x, y, z, kz) => [34.92 - 0.5 * x, 0.5 * y, 34.99 - 0.5 * kz],
+        (x, y, z, kz) => [-35.13 - 0.5 * x, -0.4 + 0.5 * y, -34.9 - 0.5 * kz],
+        (x, y, z, kz) => [-52.64 + 0.25 * x, 0.07 + 0.25 * y, -52.26 + 0.25 * kz],
+        (x, y, z, kz) => [-17.62 + 0.25 * x, 0.13 + 0.25 * y, -17.33 + 0.25 * kz],
+        (x, y, z, kz) => [52.24 + 0.25 * x, 0.13 + 0.25 * y, 52.59 + 0.25 * kz],
+        (x, y, z, kz) => [17.22 + 0.25 * x, 0.07 + 0.25 * y, 17.65 + 0.25 * kz],
+        (x, y, z, kz) => [-61.45 - 0.125 * x, 0.03 + 0.125 * y, -61.02 - 0.125 * kz],
+        (x, y, z, kz) => [-43.8 - 0.125 * x, 0.05 + 0.125 * y, -43.44 - 0.125 * kz],
+        (x, y, z, kz) => [-26.1 - 0.125 * x, 0.08 + 0.125 * y, -25.94 - 0.125 * kz],
+        (x, y, z, kz) => [-9.1 - 0.125 * x, 0.15 + 0.125 * y, -8.68 - 0.125 * kz],
+        (x, y, z, kz) => [61.1 - 0.125 * x, 0.15 + 0.125 * y, 61.39 - 0.125 * kz],
+        (x, y, z, kz) => [43.4 - 0.125 * x, 0.1 + 0.125 * y, 43.74 - 0.125 * kz],
+        (x, y, z, kz) => [26 - 0.125 * x, 0.08 + 0.125 * y, 26.4 - 0.125 * kz],
+        (x, y, z, kz) => [8.5 - 0.125 * x, 0.04 + 0.125 * y, 8.98 - 0.125 * kz] ] },
+    { id: 'sfiral_seed', name: 'Сфиральное семечко', title: 'Сфиральное семечко (30 ветвей)', short: 'SEED',
+      src: 'Сфиральное семечко модель.txt', description: '30 ориентированных ветвей с матричными поворотами.',
+      branches: [
+        (x, y, z, kz) => [-0.17 + x, y, kz],
+        (x, y, z, kz) => [0.17 + kz, -y, x],
+        (x, y, z) => [0.03 - 0.169187 * x + 0.932828 * y + 0.247436 * z, -0.02 + 0.121439 * x + 0.340056 * y - 0.725302 * z, 0.17 - 0.978074 * x - 0.119139 * y - 0.132856 * z],
+        (x, y, z) => [-0.03 + 0.318109 * x - 0.932837 * y - 0.131582 * z, 0.02 - 0.932533 * x - 0.340036 * y + 0.094483 * z, -0.17 - 0.170846 * x + 0.11912 * y - 0.760722 * z],
+        (x, y, z) => [0.03 - 0.169258 * x + 0.121624 * y - 0.760697 * z, -0.16 + 0.932852 * x + 0.339982 * y - 0.092679 * z, -0.06 + 0.318023 * x - 0.932534 * y - 0.133002 * z],
+        (x, y, z) => [-0.03 - 0.978071 * x - 0.121478 * y - 0.131582 * z, 0.16 - 0.11912 * x - 0.340036 * y + 0.72554 * z, 0.06 - 0.170846 * x + 0.932533 * y + 0.247418 * z],
+        (x, y, z) => [-0.08 + 0.445327 * x + 0.665976 * y + 0.465472 * z, 0.03 - 0.190581 * x + 0.723588 * y - 0.515978 * z, 0.15 - 0.87485 * x + 0.181374 * y + 0.349344 * z],
+        (x, y, z) => [0.08 + 0.598559 * x - 0.665935 * y + 0.346313 * z, -0.03 - 0.663405 * x - 0.72362 * y - 0.148122 * z, -0.15 + 0.449021 * x - 0.181397 * y - 0.680489 * z],
+        (x, y, z) => [0.1 - 0.579836 * x + 0.5706 * y - 0.452321 * z, -0.13 + 0.768954 * x + 0.147371 * y - 0.483845 * z, 0.05 - 0.269257 * x - 0.807897 * y - 0.407724 * z],
+        (x, y, z) => [-0.1 - 0.5816 * x - 0.57054 * y - 0.450994 * z, 0.13 - 0.622034 * x - 0.14744 * y + 0.598099 * z, -0.05 - 0.524229 * x + 0.807927 * y - 0.209334 * z],
+        (x, y, z) => [-0.13 + 0.736126 * x - 0.277572 * y - 0.480131 * z, -0.09 + 0.496282 * x + 0.841521 * y + 0.165989 * z, -0.08 + 0.460242 * x - 0.463461 * y + 0.588949 * z],
+        (x, y, z) => [0.13 - 0.617178 * x + 0.27763 * y + 0.572612 * z, 0.09 + 0.213371 * x - 0.841564 * y + 0.385956 * z, 0.08 + 0.75734 * x + 0.463348 * y + 0.3579 * z],
+        (x, y, z) => [0.08 - 0.452153 * x + 0.887017 * y + 0.07279 * z, -0.06 + 0.35764 * x + 0.276419 * y - 0.693787 * z, 0.14 - 0.817099 * x - 0.369855 * y - 0.343947 * z],
+        (x, y, z) => [-0.08 + 0.093544 * x - 0.887037 * y - 0.351651 * z, 0.06 - 0.89194 * x - 0.276436 * y + 0.278294 * z, -0.14 - 0.442371 * x + 0.369796 * y - 0.635478 * z],
+        (x, y, z) => [-0.02 + 0.092703 * x - 0.131318 * y - 0.767664 * z, -0.15 + 0.845523 * x + 0.533873 * y + 0.006522 * z, -0.09 + 0.52583 * x - 0.835305 * y + 0.124852 * z],
+        (x, y, z) => [0.02 - 0.986992 * x + 0.131342 * y + 0.072114 * z, 0.15 + 0.008349 * x - 0.534058 * y + 0.657538 * z, 0.09 + 0.160554 * x + 0.835183 * y + 0.409122 * z],
+        (x, y, z) => [-0.16 + 0.933751 * x + 0.159441 * y + 0.249237 * z, 0.01 - 0.086476 * x + 0.969273 * y - 0.179112 * z, 0.06 - 0.347318 * x + 0.18732 * y + 0.71466 * z],
+        (x, y, z) => [0.16 + 0.320563 * x - 0.159478 * y + 0.726215 * z, -0.01 - 0.230428 * x - 0.969243 * y - 0.067228 * z, -0.06 + 0.918772 * x - 0.187444 * y - 0.27024 * z],
+        (x, y, z) => [0.08 - 0.452233 * x + 0.357665 * y - 0.635479 * z, -0.15 + 0.886978 * x + 0.276457 * y - 0.287716 * z, -0.02 + 0.09357 * x - 0.891991 * y - 0.343983 * z],
+        (x, y, z) => [-0.08 - 0.817043 * x - 0.357807 * y - 0.351651 * z, 0.15 - 0.369796 * x - 0.276436 * y + 0.689918 * z, 0.02 - 0.442371 * x + 0.89194 * y + 0.072756 * z],
+        (x, y, z) => [-0.16 + 0.919044 * x - 0.202906 * y - 0.262824 * z, -0.04 + 0.245361 * x + 0.965467 * y + 0.068126 * z, -0.05 + 0.308475 * x - 0.163412 * y + 0.728849 * z],
+        (x, y, z) => [0.16 - 0.337953 * x + 0.202742 * y + 0.71483 * z, 0.04 + 0.087524 * x - 0.965521 * y + 0.19069 * z, 0.05 + 0.937084 * x + 0.163297 * y + 0.239988 * z],
+        (x, y, z) => [-0.03 + 0.15042 * x + 0.828532 * y + 0.419501 * z, -0.009962 * x + 0.546809 * y - 0.651154 * z, 0.17 - 0.988572 * x + 0.120558 * y + 0.070393 * z],
+        (x, y, z) => [0.03 + 0.539182 * x - 0.828683 * y + 0.116842 * z, -0.837338 * x - 0.546596 * y - 0.007649 * z, -0.17 + 0.090263 * x - 0.120487 * y - 0.768913 * z],
+        (x, y, z) => [-0.08 + 0.445318 * x - 0.190496 * y - 0.680457 * z, -0.12 + 0.665878 * x + 0.72368 * y + 0.14106 * z, -0.1 + 0.59858 * x - 0.663323 * y + 0.349312 * z],
+        (x, y, z) => [0.08 - 0.874838 * x + 0.190426 * y + 0.346435 * z, 0.12 + 0.181511 * x - 0.723644 * y + 0.517905 * z, 0.1 + 0.449123 * x + 0.663383 * y + 0.465505 * z],
+        (x, y, z) => [-0.13 + 0.757343 * x + 0.454698 * y + 0.364545 * z, 0.03 - 0.202032 * x + 0.845683 * y - 0.384197 * z, 0.11 - 0.620978 * x + 0.27941 * y + 0.569595 * z],
+        (x, y, z) => [0.13 + 0.468652 * x - 0.454949 * y + 0.588951 * z, -0.03 - 0.493914 * x - 0.845631 * y - 0.157405 * z, -0.11 + 0.732403 * x - 0.279158 * y - 0.483009 * z],
+        (x, y, z) => [0.09 - 0.531353 * x + 0.805227 * y - 0.204711 * z, -0.11 + 0.619999 * x + 0.157914 * y - 0.597759 * z, 0.1 - 0.577292 * x - 0.571553 * y - 0.45356 * z],
+        (x, y, z) => [-0.09 - 0.263462 * x - 0.805111 * y - 0.41331 * z, 0.11 - 0.768538 * x - 0.157758 * y + 0.482261 * z, -0.1 - 0.583041 * x + 0.571759 * y - 0.448929 * z] ] }
+  ];
+  function sanitizeModel(m) {
+    if (!m || m.id == null || !Array.isArray(m.links)) return null;
+    const links = [];
+    for (const l of m.links) {
+      if (!l || !Array.isArray(l.points)) continue;
+      const points = [];
+      for (const p of l.points) {
+        if (!Array.isArray(p) || p.length < 3) continue;
+        const x = Number(p[0]), y = Number(p[1]), z = Number(p[2]);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        points.push([x, y, z]);
+      }
+      if (points.length >= 2) links.push({ points, scale: Number.isFinite(l.scale) && l.scale > 0 ? l.scale : 1, closed: Boolean(l.closed) });
+    }
+    if (!links.length) return null;
+    return Object.assign({}, m, { links, custom: true });
+  }
+  let customModels = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) customModels = (JSON.parse(raw) || []).map(sanitizeModel).filter(Boolean);
+  } catch (_) {}
+  function saveCustom() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customModels)); } catch (_) {}
+  }
+  function getAll() {
+    const builtins = BUILTIN_MODELS.map((m) => ({ id: m.id, name: m.name, title: m.title, short: m.short, src: m.src, description: m.description, builtin: true }));
+    return [...builtins, ...customModels.map((m) => Object.assign({}, m, { custom: true }))];
+  }
+  function getById(id) {
+    const key = String(id);
+    return BUILTIN_MODELS.find((m) => String(m.id) === key) || customModels.find((m) => String(m.id) === key) || null;
+  }
+  function isCustom(id) {
+    const key = String(id);
+    return customModels.some((m) => String(m.id) === key);
+  }
+  const NUM_RE = /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  function extractNumbers(line) {
+    if (line.indexOf(';') >= 0 && /,\d/.test(line) && !/\.\d/.test(line)) {
+      const parts = line.split(';').map((s) => s.replace(/[(){}\[\]\s]/g, '').replace(',', '.')).filter((s) => s !== '');
+      const vals = parts.map(Number);
+      if (vals.length >= 3 && vals.every(Number.isFinite)) return vals;
+    }
+    const m = line.match(NUM_RE);
+    return m ? m.map(Number) : [];
+  }
+  function parseTxtModel(content, fileName) {
+    const text = String(content || '').replace(/^\uFEFF/, '');
+    const points = [];
+    const pushTriple = (a, b, c) => {
+      if (points.length >= MAX_TXT_POINTS) return;
+      const prev = points[points.length - 1];
+      if (prev && prev[0] === a && prev[1] === b && prev[2] === c) return;
+      points.push([a, b, c]);
+    };
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.replace(/\/\/.*$/, '').replace(/#.*$/, '').trim();
+      if (!line || line.indexOf('=') >= 0) continue;
+      const probe = line.replace(/[eE][+-]?\d+/g, '');
+      if (/[^\d\s.,;:()\[\]+\-]/.test(probe)) continue;
+      const nums = extractNumbers(line);
+      if (nums.length < 3) continue;
+      if (nums.length % 3 === 0) {
+        for (let i = 0; i + 2 < nums.length; i += 3) pushTriple(nums[i], nums[i + 1], nums[i + 2]);
+      } else pushTriple(nums[0], nums[1], nums[2]);
+    }
+    if (points.length < 2) {
+      points.length = 0;
+      const all = text.match(NUM_RE) || [];
+      for (let i = 0; i + 2 < all.length && points.length < MAX_TXT_POINTS; i += 3) pushTriple(Number(all[i]), Number(all[i + 1]), Number(all[i + 2]));
+    }
+    const cleanName = String(fileName || 'model.txt').replace(/\.txt$/i, '').trim() || 'Модель .txt';
+    return {
+      id: `txt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName, title: fileName || cleanName, short: 'TXT', src: fileName || 'model.txt',
+      description: `Импортированная модель из .txt · ${points.length} точек.`,
+      custom: true, pointCount: points.length,
+      links: points.length >= 2 ? [{ points, scale: 1 }] : []
+    };
+  }
+  function importTxt(content, fileName) {
+    const model = parseTxtModel(content, fileName);
+    if (!model.links.length) return { error: 'В файле не найдено координат. Формат: три числа X Y Z на строку.' };
+    customModels.push(model);
+    saveCustom();
+    return model;
+  }
+  function removeCustom(id) {
+    const key = String(id);
+    const before = customModels.length;
+    customModels = customModels.filter((m) => String(m.id) !== key);
+    if (customModels.length !== before) saveCustom();
+    return customModels.length !== before;
+  }
+  function restoreCustom(model) {
+    const clean = sanitizeModel(model);
+    if (!clean || getById(clean.id)) return false;
+    customModels.push(clean);
+    saveCustom();
+    return true;
+  }
+  function clearCustom() { customModels = []; saveCustom(); }
+  function buildGeometry(id, samples) {
+    const m = getById(id);
+    if (!m) return { links: [] };
+    if (Array.isArray(m.branches)) {
+      const n = m.branches.length;
+      const s = samples || (n > 12 ? 72 : n > 4 ? 120 : 160);
+      const scales = Array.isArray(m.scales) ? m.scales : null;
+      return { links: m.branches.map((fn, i) => ({ points: sampleBranch(fn, s), scale: scales && Number.isFinite(scales[i]) ? scales[i] : 1 })) };
+    }
+    return { links: Array.isArray(m.links) ? m.links : [] };
+  }
+  const api = { getAll, getById, isCustom, importTxt, removeCustom, restoreCustom, clearCustom, buildGeometry };
+  App.modelsLib = api;
+  window.ModelsLibrary = api;
+})();
+</script>
+
+<script>
+/* ============================ MOBIUS ============================ */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const CFG = App.CONFIG.MOBIUS;
+  const PRESETS = App.CONFIG.MOBIUS_PRESETS;
+  const N = CFG.N, M = CFG.M, HALF_N = N >> 1;
+  const R0 = CFG.R0, HALF_W = CFG.HALF_W;
+  const SEG_COUNT = 4 * N;
+  const INITIAL_STIFF = Math.max(2.5, Number(CFG.DEFAULT_STIFF) || 2.5);
+  const MAX_FRAME_DRAG = 0.45, MAX_SUBSTEP_DRAG = 0.04, MAX_DRAG_SUBSTEPS = 12;
+  const MIN_SEG_DIST_CROSS = 0.28, MIN_SEG_DIST_SIDE = 0.22;
+  let particles = [], constraints = [], quads = [], segMeta = [];
+  const segMidX = new Float32Array(SEG_COUNT), segMidY = new Float32Array(SEG_COUNT), segMidZ = new Float32Array(SEG_COUNT);
+  const segRad = new Float32Array(SEG_COUNT);
+  const state = { presetId: 1, c1: 0, c2: 0, dynamoMode: false, paperStiff: INITIAL_STIFF, cutMode: 'paper',
+    simTime: 0, grabbedIdx: -1, grabDepth: 0, activeConstraints: 0, totalConstraints: 0 };
+  const dragDelta = { x: 0, y: 0, z: 0 };
+  const pendingDrag = { x: 0, y: 0, z: 0 };
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function idx(i, j) { i = ((i % N) + N) % N; return i * M + j; }
+  function stepMap(i, j, step) {
+    let ni = i + step, nj = j;
+    if (ni >= N) { ni -= N; nj = M - 1 - nj; }
+    else if (ni < 0) { ni += N; nj = M - 1 - nj; }
+    return idx(ni, nj);
+  }
+  function makeParticle(x, y, z, i, j) { return { x, y, z, ox: x, oy: y, oz: z, sx: 0, sy: 0, sz: 0, i, j }; }
+  function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); }
+  function addConstraint(a, b, stiff, cutGroup, cutPos, isBend = false) {
+    constraints.push({ a, b, rest: distance(particles[a], particles[b]), stiff, cutGroup, cutPos, isBend, active: true });
+  }
+  function isC2Cut(grp, cutPos) {
+    if (state.c2 <= 0) return false;
+    if (grp === 2) return cutPos * 0.5 < state.c2;
+    if (grp === 3) return (0.5 + cutPos * 0.5) < state.c2;
+    return false;
+  }
+  function isBoundaryCut(b, cutPos) {
+    if (b === 0) return isC2Cut(2, cutPos);
+    if (b === 1) return state.c1 > 0 && cutPos < state.c1;
+    if (b === 2) return isC2Cut(3, cutPos);
+    return false;
+  }
+  function hasOpenCutBetween(lo, hi, iIndex) {
+    const cutPos = iIndex / N;
+    for (let b = lo; b < hi; b++) if (isBoundaryCut(b, cutPos)) return true;
+    return false;
+  }
+  function zeroVelocities() {
+    for (let i = 0; i < particles.length; i++) { const p = particles[i]; p.ox = p.x; p.oy = p.y; p.oz = p.z; }
+  }
+  function dampVelocities(factor) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.ox = p.x - (p.x - p.ox) * factor;
+      p.oy = p.y - (p.y - p.oy) * factor;
+      p.oz = p.z - (p.z - p.oz) * factor;
+    }
+  }
+  function applyCuts() {
+    let activeCount = 0;
+    const c1 = state.c1;
+    for (let k = 0; k < constraints.length; k++) {
+      const con = constraints[k];
+      let cut = false;
+      if (con.cutGroup === 1 && c1 > 0 && con.cutPos < c1) cut = true;
+      if ((con.cutGroup === 2 || con.cutGroup === 3) && isC2Cut(con.cutGroup, con.cutPos)) cut = true;
+      con.active = !cut;
+      if (con.active) activeCount++;
+    }
+    state.activeConstraints = activeCount;
+    state.totalConstraints = constraints.length;
+    if (state.cutMode === 'paper') dampVelocities(0.35);
+    return activeCount;
+  }
+  function buildSegmentsMeta() {
+    segMeta = new Array(SEG_COUNT);
+    for (let b = 0; b < 4; b++) {
+      const j0 = b * 2, j1 = j0 + 1;
+      for (let i = 0; i < N; i++) {
+        const nextI = (i + 1) % N, twist = (i === N - 1);
+        const nj0 = twist ? (M - 1 - j0) : j0, nj1 = twist ? (M - 1 - j1) : j1;
+        segMeta[b * N + i] = { b, i, a0: idx(i, j0), a1: idx(i, j1), b0: idx(nextI, nj0), b1: idx(nextI, nj1) };
+      }
+    }
+  }
+  function solveConstraints(bendMul, stretchMul) {
+    const grabbed = state.grabbedIdx;
+    for (let k = 0; k < constraints.length; k++) {
+      const con = constraints[k];
+      if (!con.active) continue;
+      const a = particles[con.a], b = particles[con.b];
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+      const s = Math.min(0.96, con.stiff * (con.isBend ? bendMul : stretchMul));
+      const err = (d - con.rest) / d * s;
+      const aGrab = (con.a === grabbed), bGrab = (con.b === grabbed);
+      if (!aGrab && !bGrab) {
+        const half = err * 0.5;
+        const ox = dx * half, oy = dy * half, oz = dz * half;
+        a.x += ox; a.y += oy; a.z += oz;
+        b.x -= ox; b.y -= oy; b.z -= oz;
+      } else {
+        const wA = aGrab ? 0.08 : 1.0, wB = bGrab ? 0.08 : 1.0;
+        const inv = err / (wA + wB);
+        const fA = inv * wA, fB = inv * wB;
+        a.x += dx * fA; a.y += dy * fA; a.z += dz * fA;
+        b.x -= dx * fB; b.y -= dy * fB; b.z -= dz * fB;
+      }
+    }
+  }
+  function resolveSegmentCollisions() {
+    for (let k = 0; k < SEG_COUNT; k++) {
+      const sm = segMeta[k];
+      const a0 = particles[sm.a0], a1 = particles[sm.a1], b0 = particles[sm.b0], b1 = particles[sm.b1];
+      const p0x = 0.5 * (a0.x + a1.x), p0y = 0.5 * (a0.y + a1.y), p0z = 0.5 * (a0.z + a1.z);
+      const p1x = 0.5 * (b0.x + b1.x), p1y = 0.5 * (b0.y + b1.y), p1z = 0.5 * (b0.z + b1.z);
+      segMidX[k] = 0.5 * (p0x + p1x); segMidY[k] = 0.5 * (p0y + p1y); segMidZ[k] = 0.5 * (p0z + p1z);
+      segRad[k] = 0.5 * Math.hypot(p1x - p0x, p1y - p0y, p1z - p0z) + 0.02;
+    }
+    for (let idxA = 0; idxA < SEG_COUNT; idxA++) {
+      const sA = segMeta[idxA];
+      const mxA = segMidX[idxA], myA = segMidY[idxA], mzA = segMidZ[idxA];
+      const radA = segRad[idxA] + MIN_SEG_DIST_CROSS;
+      const pa0 = particles[sA.a0], pa1 = particles[sA.a1], pb0 = particles[sA.b0], pb1 = particles[sA.b1];
+      for (let idxB = idxA + 1; idxB < SEG_COUNT; idxB++) {
+        const bound = radA + segRad[idxB];
+        const cdx = segMidX[idxB] - mxA; if (cdx > bound || cdx < -bound) continue;
+        const cdy = segMidY[idxB] - myA; if (cdy > bound || cdy < -bound) continue;
+        const cdz = segMidZ[idxB] - mzA; if (cdz > bound || cdz < -bound) continue;
+        const sB = segMeta[idxB];
+        let dIdx = sB.i - sA.i, crossed = false;
+        if (dIdx > HALF_N) { dIdx -= N; crossed = true; }
+        else if (dIdx < -HALF_N) { dIdx += N; crossed = true; }
+        const absD = dIdx < 0 ? -dIdx : dIdx;
+        let minD = MIN_SEG_DIST_CROSS;
+        if (absD <= 2) {
+          const effBA = crossed ? (3 - sA.b) : sA.b;
+          if (effBA === sB.b) continue;
+          const loB = effBA < sB.b ? effBA : sB.b, hiB = effBA < sB.b ? sB.b : effBA;
+          const loA = crossed ? (3 - hiB) : loB, hiA = crossed ? (3 - loB) : hiB;
+          if (!hasOpenCutBetween(loB, hiB, sB.i) || !hasOpenCutBetween(loA, hiA, sA.i)) continue;
+          minD = MIN_SEG_DIST_SIDE;
+        }
+        const qa0 = particles[sB.a0], qa1 = particles[sB.a1], qb0 = particles[sB.b0], qb1 = particles[sB.b1];
+        const p0x = 0.5 * (pa0.x + pa1.x), p0y = 0.5 * (pa0.y + pa1.y), p0z = 0.5 * (pa0.z + pa1.z);
+        const p1x = 0.5 * (pb0.x + pb1.x), p1y = 0.5 * (pb0.y + pb1.y), p1z = 0.5 * (pb0.z + pb1.z);
+        const q0x = 0.5 * (qa0.x + qa1.x), q0y = 0.5 * (qa0.y + qa1.y), q0z = 0.5 * (qa0.z + qa1.z);
+        const q1x = 0.5 * (qb0.x + qb1.x), q1y = 0.5 * (qb0.y + qb1.y), q1z = 0.5 * (qb0.z + qb1.z);
+        const d1x = p1x - p0x, d1y = p1y - p0y, d1z = p1z - p0z;
+        const d2x = q1x - q0x, d2y = q1y - q0y, d2z = q1z - q0z;
+        const rx = p0x - q0x, ry = p0y - q0y, rz = p0z - q0z;
+        const aa = d1x * d1x + d1y * d1y + d1z * d1z;
+        const ee = d2x * d2x + d2y * d2y + d2z * d2z;
+        const f = d2x * rx + d2y * ry + d2z * rz;
+        let s = 0, t = 0;
+        if (aa <= 1e-8 && ee <= 1e-8) { s = 0; t = 0; }
+        else if (aa <= 1e-8) { s = 0; t = clamp(f / ee, 0, 1); }
+        else {
+          const c = d1x * rx + d1y * ry + d1z * rz;
+          if (ee <= 1e-8) { t = 0; s = clamp(-c / aa, 0, 1); }
+          else {
+            const bb = d1x * d2x + d1y * d2y + d1z * d2z;
+            const denom = aa * ee - bb * bb;
+            s = denom > 1e-10 ? clamp((bb * f - c * ee) / denom, 0, 1) : 0;
+            t = (bb * s + f) / ee;
+            if (t < 0) { t = 0; s = clamp(-c / aa, 0, 1); }
+            else if (t > 1) { t = 1; s = clamp((bb - c) / aa, 0, 1); }
+          }
+        }
+        const vx = (q0x + t * d2x) - (p0x + s * d1x);
+        const vy = (q0y + t * d2y) - (p0y + s * d1y);
+        const vz = (q0z + t * d2z) - (p0z + s * d1z);
+        const dSq = vx * vx + vy * vy + vz * vz;
+        if (dSq >= minD * minD) continue;
+        let nx, ny, nz, dist;
+        if (dSq > 1e-8) { dist = Math.sqrt(dSq); nx = vx / dist; ny = vy / dist; nz = vz / dist; }
+        else {
+          dist = 0;
+          const cx = d1y * d2z - d1z * d2y, cy = d1z * d2x - d1x * d2z, cz = d1x * d2y - d1y * d2x;
+          const cl = Math.hypot(cx, cy, cz);
+          if (cl > 1e-6) { nx = cx / cl; ny = cy / cl; nz = cz / cl; }
+          else { nx = 0; ny = 1; nz = 0; }
+        }
+        const push = (minD - dist) * 0.48;
+        const oms = 1 - s, omt = 1 - t;
+        const normA = 1 / (oms * oms + s * s), normB = 1 / (omt * omt + t * t);
+        const wa0 = oms * normA, wa1 = s * normA, wb0 = omt * normB, wb1 = t * normB;
+        const px = nx * push, py = ny * push, pz = nz * push;
+        pa0.x -= px * wa0; pa0.y -= py * wa0; pa0.z -= pz * wa0;
+        pa1.x -= px * wa0; pa1.y -= py * wa0; pa1.z -= pz * wa0;
+        pb0.x -= px * wa1; pb0.y -= py * wa1; pb0.z -= pz * wa1;
+        pb1.x -= px * wa1; pb1.y -= py * wa1; pb1.z -= pz * wa1;
+        qa0.x += px * wb0; qa0.y += py * wb0; qa0.z += pz * wb0;
+        qa1.x += px * wb0; qa1.y += py * wb0; qa1.z += pz * wb0;
+        qb0.x += px * wb1; qb0.y += py * wb1; qb0.z += pz * wb1;
+        qb1.x += px * wb1; qb1.y += py * wb1; qb1.z += pz * wb1;
+      }
+    }
+  }
+  function separateCutEdge(iA, iB, minD, isPaper, strength) {
+    const pA = particles[iA], pB = particles[iB];
+    const dx = pB.x - pA.x, dy = pB.y - pA.y, dz = pB.z - pA.z;
+    const d = Math.hypot(dx, dy, dz) || 1e-5;
+    if (d < minD) {
+      const f = (minD - d) * strength / d;
+      const sx = dx * f, sy = dy * f, sz = dz * f;
+      if (iA !== state.grabbedIdx) {
+        pA.x -= sx; pA.y -= sy; pA.z -= sz;
+        if (isPaper) { pA.ox -= sx; pA.oy -= sy; pA.oz -= sz; }
+      }
+      if (iB !== state.grabbedIdx) {
+        pB.x += sx; pB.y += sy; pB.z += sz;
+        if (isPaper) { pB.ox += sx; pB.oy += sy; pB.oz += sz; }
+      }
+    }
+  }
+  function separateAllCutEdges(isPaper, strength) {
+    const minD1 = isPaper ? Math.max(CFG.CUT_SEP_DIST, 0.22) : CFG.CUT_SEP_DIST;
+    const minD2 = isPaper ? Math.max(CFG.CUT_SEP_DIST * 0.85, 0.19) : (CFG.CUT_SEP_DIST * 0.85);
+    for (let i = 0; i < N; i++) {
+      const cutPos = i / N;
+      if (state.c1 > 0 && cutPos < state.c1) separateCutEdge(idx(i, M / 2 - 1), idx(i, M / 2), minD1, isPaper, strength);
+      if (isC2Cut(2, cutPos)) separateCutEdge(idx(i, 1), idx(i, 2), minD2, isPaper, strength);
+      if (isC2Cut(3, cutPos)) separateCutEdge(idx(i, M - 3), idx(i, M - 2), minD2, isPaper, strength);
+    }
+  }
+  function preSettlePaper(passes = 24) {
+    const stiff = clamp(state.paperStiff, 0.2, 3.0);
+    const bendMul = stiff <= 1.0 ? stiff * 0.68 : 0.68 + ((stiff - 1.0) / 2.0) * 0.27;
+    for (let it = 0; it < passes; it++) {
+      if (state.c1 > 0 || state.c2 > 0) separateAllCutEdges(true, 0.25);
+      solveConstraints(bendMul, 0.96);
+      if (it % 2 === 1) resolveSegmentCollisions();
+      zeroVelocities();
+    }
+  }
+  function initMesh() {
+    particles = []; constraints = []; quads = [];
+    state.grabbedIdx = -1; state.simTime = 0;
+    pendingDrag.x = 0; pendingDrag.y = 0; pendingDrag.z = 0;
+    for (let i = 0; i < N; i++) {
+      const u = (i / N) * Math.PI * 2;
+      const cu = Math.cos(u), su = Math.sin(u);
+      const ch = Math.cos(u * 0.5), sh = Math.sin(u * 0.5);
+      for (let j = 0; j < M; j++) {
+        const t = (j / (M - 1)) * 2 - 1;
+        const s = t * HALF_W;
+        const warpY = state.dynamoMode ? Math.sin(u * 2) * 0.38 : 0;
+        particles.push(makeParticle((R0 + s * ch) * cu, s * sh + warpY, (R0 + s * ch) * su, i, j));
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      const nextI = (i + 1) % N, twist = (i === N - 1);
+      const mapJ = (j) => twist ? (M - 1 - j) : j;
+      for (let j = 0; j < M; j++) {
+        const a = idx(i, j);
+        addConstraint(a, idx(nextI, mapJ(j)), 1.0, 0, i / N, false);
+        addConstraint(a, stepMap(i, j, 2), 0.96, 0, i / N, true);
+        addConstraint(a, stepMap(i, j, 3), 0.86, 0, i / N, true);
+        addConstraint(a, stepMap(i, j, 4), 0.72, 0, i / N, true);
+        addConstraint(a, stepMap(i, j, 5), 0.56, 0, i / N, true);
+        addConstraint(a, stepMap(i, j, 6), 0.42, 0, i / N, true);
+        if (j < M - 1) {
+          const c = idx(i, j + 1);
+          let grp = 0;
+          if (j === M / 2 - 1) grp = 1; else if (j === 1) grp = 2; else if (j === M - 3) grp = 3;
+          addConstraint(a, c, 1.0, grp, i / N, false);
+          const d1 = idx(nextI, mapJ(j + 1)), d2 = idx(nextI, mapJ(j)), a2 = idx(i, j + 1);
+          addConstraint(a, d1, 0.95, grp, i / N, false);
+          addConstraint(a2, d2, 0.95, grp, i / N, false);
+        }
+        if (j < M - 2) {
+          const e = idx(i, j + 2);
+          let grp = 0;
+          if (j <= M / 2 - 1 && j + 2 >= M / 2) grp = 1;
+          else if (j <= 1 && j + 2 >= 2) grp = 2;
+          else if (j <= M - 3 && j + 2 >= M - 2) grp = 3;
+          addConstraint(a, e, 0.92, grp, i / N, true);
+        }
+        if (j < M - 3) {
+          const f = idx(i, j + 3);
+          let grp = 0;
+          if (j <= M / 2 - 1 && j + 3 >= M / 2) grp = 1;
+          else if (j <= 1 && j + 3 >= 2) grp = 2;
+          else if (j <= M - 3 && j + 3 >= M - 2) grp = 3;
+          addConstraint(a, f, 0.80, grp, i / N, true);
+        }
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      const nextI = (i + 1) % N, twist = (i === N - 1);
+      const mapJ = (j) => twist ? (M - 1 - j) : j;
+      for (let j = 0; j < M - 1; j++) {
+        let grp = 0;
+        if (j === M / 2 - 1) grp = 1; else if (j === 1) grp = 2; else if (j === M - 3) grp = 3;
+        let band = 0;
+        if (j < 2) band = 0; else if (j < 4) band = 1; else if (j < 6) band = 2; else band = 3;
+        quads.push({ a: idx(i, j), b: idx(nextI, mapJ(j)), c: idx(nextI, mapJ(j + 1)), d: idx(i, j + 1), grp, cutPos: i / N, band });
+      }
+    }
+    buildSegmentsMeta();
+    applyCuts();
+    if (state.cutMode === 'paper' && (state.c1 > 0 || state.c2 > 0)) preSettlePaper(26);
+    zeroVelocities();
+  }
+  function step(isDraggingOrbit = false) {
+    state.simTime += 0.03;
+    if (state.dynamoMode && !isDraggingOrbit && App.camera) App.camera.rotateYaw(0.008);
+    const isPaper = state.cutMode === 'paper';
+    const stiff = clamp(state.paperStiff, 0.2, 3.0);
+    const bendMul = stiff <= 1.0 ? stiff * 0.68 : 0.68 + ((stiff - 1.0) / 2.0) * 0.27;
+    const stretchMul = stiff <= 1.0 ? 0.80 + 0.16 * stiff : 0.96;
+    const dragLen = Math.hypot(pendingDrag.x, pendingDrag.y, pendingDrag.z);
+    const baseSubsteps = stiff > 2.0 ? 4 : (stiff > 1.1 ? 3 : 2);
+    const dragSubsteps = dragLen > 1e-6 ? Math.min(MAX_DRAG_SUBSTEPS, Math.ceil(dragLen / MAX_SUBSTEP_DRAG)) : 1;
+    const substeps = Math.max(baseSubsteps, dragSubsteps);
+    const totalIters = Math.round(16 + stiff * 8);
+    const itersPerSub = Math.max(3, Math.round(totalIters / substeps));
+    const baseDamping = isPaper ? 0.68 : CFG.DAMPING;
+    const subDamping = Math.pow(baseDamping, 1 / substeps);
+    const maxSubVel = (isPaper ? 0.065 : 0.13) / Math.sqrt(substeps);
+    const stepDragX = pendingDrag.x / substeps, stepDragY = pendingDrag.y / substeps, stepDragZ = pendingDrag.z / substeps;
+    pendingDrag.x = 0; pendingDrag.y = 0; pendingDrag.z = 0;
+    const grabbed = state.grabbedIdx;
+    const dynAmp = 0.0035 / substeps;
+    const sepStrength = (isPaper ? 0.14 : 0.12) / Math.max(1, substeps * 0.5);
+    for (let sub = 0; sub < substeps; sub++) {
+      for (let i = 0; i < particles.length; i++) {
+        if (i === grabbed) continue;
+        const p = particles[i];
+        let vx = (p.x - p.ox) * subDamping, vy = (p.y - p.oy) * subDamping, vz = (p.z - p.oz) * subDamping;
+        const vLen = Math.hypot(vx, vy, vz);
+        if (vLen > maxSubVel) { const sc = maxSubVel / vLen; vx *= sc; vy *= sc; vz *= sc; }
+        p.ox = p.x; p.oy = p.y; p.oz = p.z;
+        p.x += vx; p.y += vy; p.z += vz;
+        if (state.dynamoMode) {
+          const phase = (p.i / N) * Math.PI * 2 + state.simTime * 1.8;
+          p.y += Math.sin(phase) * dynAmp * ((p.j < M / 2) ? 1 : -1);
+        }
+      }
+      if (grabbed >= 0) {
+        const gp = particles[grabbed];
+        gp.x += stepDragX; gp.y += stepDragY; gp.z += stepDragZ;
+        gp.ox = gp.x; gp.oy = gp.y; gp.oz = gp.z;
+      }
+      for (let it = 0; it < itersPerSub; it++) {
+        solveConstraints(bendMul, stretchMul);
+        if (it === itersPerSub - 1 || (substeps <= 3 && it % 3 === 2)) resolveSegmentCollisions();
+      }
+      if (state.c1 > 0 || state.c2 > 0) separateAllCutEdges(isPaper, sepStrength);
+    }
+    if (grabbed >= 0) { const gp = particles[grabbed]; gp.ox = gp.x; gp.oy = gp.y; gp.oz = gp.z; }
+  }
+  function applyPreset(num) {
+    const p = PRESETS[num] || PRESETS[1];
+    state.presetId = PRESETS[num] ? Number(num) : 1;
+    state.c1 = p.c1; state.c2 = p.c2; state.dynamoMode = p.dynamo;
+    state.grabbedIdx = -1;
+    initMesh();
+    return p;
+  }
+  function setC1(val) { state.c1 = clamp(val, 0, 1); return applyCuts(); }
+  function setC2(val) { state.c2 = clamp(val, 0, 1); return applyCuts(); }
+  function setStiff(val) { state.paperStiff = clamp(val, 0.2, 3.0); }
+  function setCutMode(mode) {
+    state.cutMode = (mode === 'cloth') ? 'cloth' : 'paper';
+    if (state.cutMode === 'paper') dampVelocities(0.35);
+  }
+  function pickParticle(mx, my, maxDist = 38) {
+    let best = -1, bestD = maxDist;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.sz <= 0.15) continue;
+      const d = Math.hypot(p.sx - mx, p.sy - my);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function grab(index) {
+    if (index < 0 || index >= particles.length) {
+      state.grabbedIdx = -1; pendingDrag.x = 0; pendingDrag.y = 0; pendingDrag.z = 0; return false;
+    }
+    state.grabbedIdx = index;
+    state.grabDepth = particles[index].sz;
+    pendingDrag.x = 0; pendingDrag.y = 0; pendingDrag.z = 0;
+    return true;
+  }
+  function dragGrabbed(dx, dy, w, h) {
+    if (state.grabbedIdx < 0 || !App.camera) return false;
+    const cam = App.camera.getBasis();
+    App.camera.screenDeltaToWorld(dx, dy, state.grabDepth, w, h, cam, dragDelta);
+    pendingDrag.x += dragDelta.x; pendingDrag.y += dragDelta.y; pendingDrag.z += dragDelta.z;
+    const len = Math.hypot(pendingDrag.x, pendingDrag.y, pendingDrag.z);
+    if (len > MAX_FRAME_DRAG) {
+      const sc = MAX_FRAME_DRAG / len;
+      pendingDrag.x *= sc; pendingDrag.y *= sc; pendingDrag.z *= sc;
+    }
+    return true;
+  }
+  function releaseGrab() { state.grabbedIdx = -1; pendingDrag.x = 0; pendingDrag.y = 0; pendingDrag.z = 0; }
+  function isGrabbing() { return state.grabbedIdx >= 0; }
+  function getBounds() { return App.camera ? App.camera.computeBounds(particles) : null; }
+  function getMarkerPoints() {
+    const markers = { c1: null, c2: null, grabbed: null };
+    if (state.c1 > 0 && state.c1 < 1) markers.c1 = particles[idx(Math.floor(state.c1 * N) % N, M / 2 - 1)];
+    if (state.c2 > 0 && state.c2 < 1) {
+      const j = state.c2 < 0.5 ? 1 : M - 3;
+      const localT = state.c2 < 0.5 ? state.c2 * 2 : (state.c2 - 0.5) * 2;
+      markers.c2 = particles[idx(Math.floor(localT * N) % N, j)];
+    }
+    if (state.grabbedIdx >= 0) markers.grabbed = particles[state.grabbedIdx];
+    return markers;
+  }
+  function getStatusText() {
+    return `${state.cutMode === 'paper' ? 'Бумага' : 'Ткань'} · ${state.activeConstraints}/${state.totalConstraints}`;
+  }
+  App.mobius = { N, M, state, idx, isC2Cut, initMesh, applyCuts, applyPreset, step, setC1, setC2, setStiff, setCutMode,
+    pickParticle, grab, dragGrabbed, releaseGrab, isGrabbing, getBounds, getMarkerPoints, getStatusText,
+    getParticles: () => particles, getQuads: () => quads, getConstraints: () => constraints };
+})();
+</script>
+
+<script>
+/* ============================ SFIRAL ============================ */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const ROOT_CFG = App.CONFIG || {};
+  const CFG = ROOT_CFG.SFIRAL || {};
+  const PRESETS = ROOT_CFG.SFIRAL_PRESETS || {};
+  const CAM_CFG = ROOT_CFG.CAMERA || { TARGET_RADIUS: 3.2 };
+  const CFG_COLORS = CFG.COLORS || {};
+  const PI = Math.PI, HALF_PI = PI * 0.5, PI_SQ_8 = (PI * PI) / 8;
+  const CUT_RAMP = 0.12, S_ZONE_END = 0.20;
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function rgbToHex(rgb) {
+    const ch = (v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0');
+    return `#${ch(rgb[0])}${ch(rgb[1])}${ch(rgb[2])}`;
+  }
+  function hexToRgb(hex) {
+    if (typeof hex !== 'string') return null;
+    const clean = hex.trim().replace(/^#/, '');
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+    return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+  }
+  function makeDefaultColors() {
+    return {
+      leftCoil: (CFG_COLORS.leftCoil || [255,176,32]).slice(),
+      sZone: (CFG_COLORS.sZone || [158,240,26]).slice(),
+      rightCoil: (CFG_COLORS.rightCoil || [22,179,198]).slice(),
+      duplexRed: (CFG_COLORS.duplexRed || [222,34,34]).slice(),
+      duplexBlue: (CFG_COLORS.duplexBlue || [24,114,224]).slice(),
+      duplexEdge: (CFG_COLORS.duplexEdge || [188,198,212]).slice()
+    };
+  }
+  function makeBaseParams() {
+    return Object.assign({
+      c1: 0, c2: 0, cutGap: 1.0, R0: 1.0, lambda: 1.0, kz: 0.04, Rb: 1.0, omega0Mul: 0,
+      diracTurns: 1, diracPhase: 0, diracRigidity: 1, twistMode: 0, twistZone: 0, twistProfile: 0, twistWidth: 0.45,
+      colorMode: 0, sFlip: 0, sFlipAlt: 0, meshDensity: 2
+    }, CFG.BASE_PARAMS || {});
+  }
+  const state = {
+    presetId: 1, libraryId: '', libraryName: '', libraryTag: '', key: 'classic',
+    params: makeBaseParams(), colors: makeDefaultColors(),
+    playing: false, showCurvature: false, normScale: 1, maxKappa: 0, minKappa: 0,
+    diracDir: 1, diracHold: 0,
+    topo: { tw: 0, twLeft: 0, twRight: 0, wr: 0, wrLeft: 0, wrRight: 0, lk: 0 }
+  };
+  let geometry = { ribbons: [], allPoints: [], markers: {}, maxKappa: 0, minKappa: 0, key: 'classic', showCurvature: false, colorMode: 0, isCut: false };
+  function getModelsLib() {
+    if (App.modelsLib) return App.modelsLib;
+    if (window.ModelsLibrary) return window.ModelsLibrary;
+    if (window.App && window.App.modelsLib) return window.App.modelsLib;
+    return null;
+  }
+  function quintic(t) { const u = clamp(t, 0, 1); return u * u * u * (10 + u * (-15 + 6 * u)); }
+  function normVec(x, y, z) {
+    const l = Math.hypot(x, y, z);
+    if (l < 1e-10) return { x: 0, y: 0, z: 1 };
+    return { x: x / l, y: y / l, z: z / l };
+  }
+  function cross(ax, ay, az, bx, by, bz) {
+    return { x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx };
+  }
+  function rotateAroundAxis(v, ax, ay, az, ang) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const dot = ax * v.x + ay * v.y + az * v.z;
+    const kxv = cross(ax, ay, az, v.x, v.y, v.z);
+    const omc = 1 - c;
+    return {
+      x: v.x * c + kxv.x * s + ax * dot * omc,
+      y: v.y * c + kxv.y * s + ay * dot * omc,
+      z: v.z * c + kxv.z * s + az * dot * omc
+    };
+  }
+  function rotY(P, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return { x: P.x * c + P.z * s, y: P.y, z: -P.x * s + P.z * c };
+  }
+  function twistStation(st, phi) {
+    if (Math.abs(phi) < 1e-7) return;
+    const c = Math.cos(phi), s = Math.sin(phi);
+    const nx = c * st.nx + s * st.bx, ny = c * st.ny + s * st.by, nz = c * st.nz + s * st.bz;
+    const bx = -s * st.nx + c * st.bx, by = -s * st.ny + c * st.by, bz = -s * st.nz + c * st.bz;
+    st.nx = nx; st.ny = ny; st.nz = nz;
+    st.bx = bx; st.by = by; st.bz = bz;
+  }
+  function buildTwistTable(zone, width, profile) {
+    const z = clamp(Math.round(Number(zone) || 0), 0, 2);
+    const w = clamp(width != null ? Number(width) : 0.45, 0.15, 1.0);
+    const prof = Number(profile) === 1 ? 1 : 0;
+    if (z === 2) { const delta = 0.05; return { zone: 2, lut: null, delta, normD: Math.hypot(1, delta) - delta }; }
+    const M = 256, dt = 1 / M;
+    const g = new Float64Array(M + 1);
+    for (let i = 0; i <= M; i++) {
+      const t = i * dt;
+      let val = 0;
+      if (z === 0) {
+        if (prof === 1) val = t < w ? (1 - quintic(t / w)) : 0;
+        else {
+          const sigma = 0.36 * w, invS2 = 1 / (sigma * sigma);
+          const raw = Math.exp(-t * t * invS2), minRaw = Math.exp(-invS2);
+          val = clamp((raw - minRaw) / (1 - minRaw), 0, 1);
+        }
+      } else {
+        if (t <= S_ZONE_END) val = 0;
+        else if (prof === 1) {
+          const t0 = clamp(1 - 0.80 * w, S_ZONE_END, 0.90);
+          if (t <= t0) val = 0;
+          else { const ramp = Math.max(0.05, 0.22 * (1 - t0)); val = quintic(clamp((t - t0) / ramp, 0, 1)); }
+        } else {
+          const d = Math.abs(t - 0.60) / (0.40 * w);
+          val = d < 1 ? (1 - quintic(d)) : 0;
+        }
+      }
+      g[i] = val;
+    }
+    const lut = new Float64Array(M + 1);
+    lut[0] = 0;
+    for (let i = 1; i <= M; i++) lut[i] = lut[i - 1] + 0.5 * (g[i - 1] + g[i]) * dt;
+    const total = lut[M];
+    if (total > 1e-12) { for (let i = 1; i <= M; i++) lut[i] /= total; }
+    else { for (let i = 1; i <= M; i++) lut[i] = i * dt; }
+    lut[M] = 1;
+    const delta = z === 0 ? 0.06 : 0;
+    return { zone: z, lut, delta, normD: delta > 0 ? (Math.hypot(1, delta) - delta) : 1 };
+  }
+  function evalTwistF(table, s) {
+    const a = clamp(Math.abs(s), 0, 1);
+    let absF = a;
+    if (table.lut) {
+      const M = table.lut.length - 1;
+      const pos = a * M, i0 = Math.floor(pos), i1 = i0 < M ? i0 + 1 : M, frac = pos - i0;
+      absF = table.lut[i0] * (1 - frac) + table.lut[i1] * frac;
+    }
+    return s < 0 ? -absF : absF;
+  }
+  function evalTwistE(table, s) {
+    const absF = Math.abs(evalTwistF(table, s));
+    if (table.delta <= 0) return absF;
+    return (Math.hypot(absF, table.delta) - table.delta) / table.normD;
+  }
+  function computeTwistAndWrithe(stations, closed) {
+    const n = stations.length;
+    if (n < 4) return { tw: 0, twLeft: 0, twRight: 0, wr: 0, wrLeft: 0, wrRight: 0, lk: 0 };
+    let twSum = 0, twLeftSum = 0, twRightSum = 0;
+    const segCount = closed ? n : n - 1;
+    for (let i = 0; i < segCount; i++) {
+      const a = stations[i], b = stations[(i + 1) % n];
+      const dnx = b.nx - a.nx, dny = b.ny - a.ny, dnz = b.nz - a.nz;
+      const bmx = 0.5 * (a.bx + b.bx), bmy = 0.5 * (a.by + b.by), bmz = 0.5 * (a.bz + b.bz);
+      const dTwSin = dnx * bmx + dny * bmy + dnz * bmz;
+      const dTwCos = 0.5 * (a.nx * b.nx + a.ny * b.ny + a.nz * b.nz + a.bx * b.bx + a.by * b.by + a.bz * b.bz);
+      const dTw = Math.atan2(dTwSin, dTwCos);
+      twSum += dTw;
+      const sMid = 0.5 * (a.s + b.s);
+      if (sMid < -1e-6) twLeftSum += dTw;
+      else if (sMid > 1e-6) twRightSum += dTw;
+      else { twLeftSum += 0.5 * dTw; twRightSum += 0.5 * dTw; }
+    }
+    const invTwoPi = 1 / (2 * PI);
+    const tw = twSum * invTwoPi, twLeft = twLeftSum * invTwoPi, twRight = twRightSum * invTwoPi;
+    const step = Math.max(1, Math.floor(n / 72));
+    const idx = [];
+    for (let i = 0; i < n; i += step) idx.push(i);
+    if (!closed && idx[idx.length - 1] !== n - 1) idx.push(n - 1);
+    const m = idx.length;
+    const segs = [];
+    const segMax = closed ? m : m - 1;
+    for (let i = 0; i < segMax; i++) {
+      const p0 = stations[idx[i]], p1 = stations[idx[(i + 1) % m]];
+      segs.push({
+        x: 0.5 * (p0.x + p1.x), y: 0.5 * (p0.y + p1.y), z: 0.5 * (p0.z + p1.z),
+        dx: p1.x - p0.x, dy: p1.y - p0.y, dz: p1.z - p0.z, s: 0.5 * (p0.s + p1.s)
+      });
+    }
+    let wrSum = 0, wrLeftSum = 0, wrRightSum = 0;
+    const sc = segs.length;
+    for (let i = 0; i < sc; i++) {
+      const a = segs[i];
+      for (let j = i + 1; j < sc; j++) {
+        if (Math.abs(i - j) <= 1 || (closed && i === 0 && j === sc - 1)) continue;
+        const b = segs[j];
+        const rx = a.x - b.x, ry = a.y - b.y, rz = a.z - b.z;
+        const r2 = rx * rx + ry * ry + rz * rz;
+        if (r2 < 1e-6) continue;
+        const r3 = r2 * Math.sqrt(r2);
+        const cx = a.dy * b.dz - a.dz * b.dy, cy = a.dz * b.dx - a.dx * b.dz, cz = a.dx * b.dy - a.dy * b.dx;
+        const contrib = (cx * rx + cy * ry + cz * rz) / r3;
+        wrSum += contrib;
+        if (a.s < 0 && b.s < 0) wrLeftSum += contrib;
+        else if (a.s > 0 && b.s > 0) wrRightSum += contrib;
+      }
+    }
+    const wr = wrSum * invTwoPi, wrLeft = wrLeftSum * invTwoPi, wrRight = wrRightSum * invTwoPi;
+    return { tw, twLeft, twRight, wr, wrLeft, wrRight, lk: tw + wr };
+  }
+  function evalC2Base0(u, R0, omega0) {
+    if (u <= 0.8) {
+      const k = 2.5 * PI, th = k * u;
+      const ct = Math.cos(th), st = Math.sin(th);
+      return { x: R0 * ct, y: R0 * st, z: 90 * (1 - u),
+        dx: -R0 * k * st, dy: R0 * k * ct, dz: -90,
+        ddx: -R0 * k * k * ct, ddy: -R0 * k * k * st, ddz: 0, alpha: omega0 * (u - 0.8) };
+    }
+    const p = 5 * (u - 0.8);
+    const p2 = p * p, p3 = p2 * p, p4 = p3 * p, p5 = p4 * p;
+    const q = 1 - p;
+    const s5 = 10 * p3 - 15 * p4 + 6 * p5;
+    const ds5 = 30 * p2 * q * q;
+    const dds5 = 60 * p * (1 - 3 * p + 2 * p2);
+    const h = p2 - 3 * p3 + 3 * p4 - p5;
+    const dh = 2 * p - 9 * p2 + 12 * p3 - 5 * p4;
+    const ddh = 2 - 18 * p + 36 * p2 - 20 * p3;
+    const f = 1 - s5 - PI_SQ_8 * h;
+    const df = -ds5 - PI_SQ_8 * dh;
+    const ddf = -dds5 - PI_SQ_8 * ddh;
+    const g = HALF_PI * (p - 2 * p3 + p4);
+    const dg = HALF_PI * (1 - 6 * p2 + 4 * p3);
+    const ddg = HALF_PI * (-12 * p + 12 * p2);
+    return { x: R0 * f, y: R0 * g, z: 90 * (1 - u),
+      dx: 5 * R0 * df, dy: 5 * R0 * dg, dz: -90,
+      ddx: 25 * R0 * ddf, ddy: 25 * R0 * ddg, ddz: 0,
+      alpha: 0.2 * omega0 * p * q * q * q * (1 + 3 * p) };
+  }
+  function evalC2Curve(s, prm) {
+    const R0 = prm.R0, lam = prm.lambda, kz = prm.kz;
+    const omega0 = (prm.omega0Mul || 0) * PI;
+    if (s >= 0) {
+      const b = evalC2Base0(1 - s, R0, omega0);
+      return { x: lam * b.x, y: lam * b.y, z: lam * kz * b.z,
+        vx: -lam * b.dx, vy: -lam * b.dy, vz: -lam * kz * b.dz,
+        ax: lam * b.ddx, ay: lam * b.ddy, az: lam * kz * b.ddz, alpha: -b.alpha };
+    }
+    const b = evalC2Base0(1 + s, R0, omega0);
+    return { x: -lam * b.x, y: -lam * b.y, z: -lam * kz * b.z,
+      vx: -lam * b.dx, vy: -lam * b.dy, vz: -lam * kz * b.dz,
+      ax: -lam * b.ddx, ay: -lam * b.ddy, az: -lam * kz * b.ddz, alpha: -b.alpha };
+  }
+  function computeDiscreteCurvature(pts, closed) {
+    const n = pts.length;
+    if (n < 3) return { min: 0, max: 0, vals: new Array(n).fill(0), norm: new Array(n).fill(0) };
+    const vals = new Array(n);
+    let minK = Infinity, maxK = 0;
+    for (let i = 0; i < n; i++) {
+      let iPrev = i - 1, iNext = i + 1;
+      if (closed) { iPrev = (i - 1 + n) % n; iNext = (i + 1) % n; }
+      else if (i === 0) { iPrev = 0; iNext = 2; }
+      else if (i === n - 1) { iPrev = n - 3; iNext = n - 1; }
+      const p0 = pts[iPrev], p1 = pts[i], p2 = pts[iNext];
+      const v1x = p1.x - p0.x, v1y = p1.y - p0.y, v1z = p1.z - p0.z;
+      const v2x = p2.x - p1.x, v2y = p2.y - p1.y, v2z = p2.z - p1.z;
+      const v3x = p2.x - p0.x, v3y = p2.y - p0.y, v3z = p2.z - p0.z;
+      const denom = Math.hypot(v1x, v1y, v1z) * Math.hypot(v2x, v2y, v2z) * Math.hypot(v3x, v3y, v3z);
+      let k = 0;
+      if (denom > 1e-10) {
+        const cr = cross(v1x, v1y, v1z, v2x, v2y, v2z);
+        k = (2 * Math.hypot(cr.x, cr.y, cr.z)) / denom;
+      }
+      vals[i] = k;
+      if (k < minK) minK = k;
+      if (k > maxK) maxK = k;
+    }
+    const norm = new Array(n);
+    const span = maxK - minK;
+    for (let i = 0; i < n; i++) norm[i] = span > 1e-9 ? Math.pow((vals[i] - minK) / span, 0.72) : 0;
+    return { min: Number.isFinite(minK) ? minK : 0, max: maxK, vals, norm };
+  }
+  function buildOpenBishopFrames(pts, omega0) {
+    const n = pts.length;
+    const tangents = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const pm = i === 0 ? pts[0] : pts[i - 1];
+      const pp = i === n - 1 ? pts[n - 1] : pts[i + 1];
+      tangents[i] = normVec(pp.x - pm.x, pp.y - pm.y, pp.z - pm.z);
+    }
+    const T0 = tangents[0];
+    const xyLen = Math.hypot(T0.x, T0.y);
+    const N0 = xyLen >= 1e-5 ? normVec(-T0.y / xyLen, T0.x / xyLen, 0) : { x: 0, y: 1, z: 0 };
+    const rawN = new Array(n);
+    rawN[0] = N0;
+    for (let i = 1; i < n; i++) {
+      const prevT = tangents[i - 1], curT = tangents[i], prevN = rawN[i - 1];
+      const axis = cross(prevT.x, prevT.y, prevT.z, curT.x, curT.y, curT.z);
+      const axisLen = Math.hypot(axis.x, axis.y, axis.z);
+      if (axisLen < 1e-7) rawN[i] = { x: prevN.x, y: prevN.y, z: prevN.z };
+      else {
+        const dot = clamp(prevT.x * curT.x + prevT.y * curT.y + prevT.z * curT.z, -1, 1);
+        rawN[i] = rotateAroundAxis(prevN, axis.x / axisLen, axis.y / axisLen, axis.z / axisLen, Math.acos(dot));
+      }
+    }
+    const frames = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? i / (n - 1) : 0;
+      const T = tangents[i], N = rawN[i];
+      const B = cross(T.x, T.y, T.z, N.x, N.y, N.z);
+      const twist = omega0 * (u - 0.5);
+      const ct = Math.cos(twist), st = Math.sin(twist);
+      frames[i] = { tx: T.x, ty: T.y, tz: T.z,
+        nx: ct * N.x + st * B.x, ny: ct * N.y + st * B.y, nz: ct * N.z + st * B.z,
+        bx: -st * N.x + ct * B.x, by: -st * N.y + ct * B.y, bz: -st * N.z + ct * B.z };
+    }
+    return frames;
+  }
+  function buildClosedBishopFrames(pts, omega0) {
+    const n = pts.length;
+    const tangents = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const pm = pts[(i - 1 + n) % n], pp = pts[(i + 1) % n];
+      tangents[i] = normVec(pp.x - pm.x, pp.y - pm.y, pp.z - pm.z);
+    }
+    const T0 = tangents[0];
+    const ref = Math.abs(T0.z) < 0.85 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+    const rawN0 = cross(ref.x, ref.y, ref.z, T0.x, T0.y, T0.z);
+    const N0 = normVec(rawN0.x, rawN0.y, rawN0.z);
+    const rawN = new Array(n);
+    rawN[0] = N0;
+    for (let i = 1; i < n; i++) {
+      const prevT = tangents[i - 1], curT = tangents[i], prevN = rawN[i - 1];
+      const axis = cross(prevT.x, prevT.y, prevT.z, curT.x, curT.y, curT.z);
+      const axisLen = Math.hypot(axis.x, axis.y, axis.z);
+      if (axisLen < 1e-7) rawN[i] = { x: prevN.x, y: prevN.y, z: prevN.z };
+      else {
+        const dot = clamp(prevT.x * curT.x + prevT.y * curT.y + prevT.z * curT.z, -1, 1);
+        rawN[i] = rotateAroundAxis(prevN, axis.x / axisLen, axis.y / axisLen, axis.z / axisLen, Math.acos(dot));
+      }
+    }
+    const lastT = tangents[n - 1], lastN = rawN[n - 1];
+    const closeAxis = cross(lastT.x, lastT.y, lastT.z, T0.x, T0.y, T0.z);
+    const closeLen = Math.hypot(closeAxis.x, closeAxis.y, closeAxis.z);
+    let endN = lastN;
+    if (closeLen >= 1e-7) {
+      const dot = clamp(lastT.x * T0.x + lastT.y * T0.y + lastT.z * T0.z, -1, 1);
+      endN = rotateAroundAxis(lastN, closeAxis.x / closeLen, closeAxis.y / closeLen, closeAxis.z / closeLen, Math.acos(dot));
+    }
+    const cr = cross(endN.x, endN.y, endN.z, N0.x, N0.y, N0.z);
+    const holonomy = Math.atan2(cr.x * T0.x + cr.y * T0.y + cr.z * T0.z, endN.x * N0.x + endN.y * N0.y + endN.z * N0.z);
+    const frames = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const T = tangents[i], N = rawN[i];
+      const B = cross(T.x, T.y, T.z, N.x, N.y, N.z);
+      const twist = holonomy * u + omega0 * 0.4 * Math.sin(2 * PI * u);
+      const ct = Math.cos(twist), st = Math.sin(twist);
+      frames[i] = { tx: T.x, ty: T.y, tz: T.z,
+        nx: ct * N.x + st * B.x, ny: ct * N.y + st * B.y, nz: ct * N.z + st * B.z,
+        bx: -st * N.x + ct * B.x, by: -st * N.y + ct * B.y, bz: -st * N.z + ct * B.z };
+    }
+    return frames;
+  }
+  function buildStationsFromCenterline(pts, sVals, closed, omega0, halfW) {
+    const n = pts.length;
+    const frames = closed ? buildClosedBishopFrames(pts, omega0) : buildOpenBishopFrames(pts, omega0);
+    const curv = computeDiscreteCurvature(pts, closed);
+    const stations = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], fr = frames[i];
+      stations[i] = { x: p.x, y: p.y, z: p.z,
+        nx: fr.nx, ny: fr.ny, nz: fr.nz, bx: fr.bx, by: fr.by, bz: fr.bz,
+        u: closed ? i / n : (n > 1 ? i / (n - 1) : 0),
+        s: sVals[i], k: curv.vals[i], kNorm: curv.norm[i], halfW };
+    }
+    return { stations, minK: curv.min, maxK: curv.max };
+  }
+  function applySFlipToStations(stations, sFlipOn, sFlipAlt, linkCount, perLink, linkIndex) {
+    if (!sFlipOn) return;
+    const n = stations.length;
+    if (linkCount <= 1) {
+      for (let i = 0; i < n; i++) {
+        const t = clamp((stations[i].s + 0.22) / 0.44, 0, 1);
+        twistStation(stations[i], PI * quintic(t));
+      }
+      return;
+    }
+    for (let i = 0; i < n; i++) {
+      const li = linkIndex != null ? linkIndex : Math.min(linkCount - 1, Math.floor(i / perLink));
+      const localF = linkIndex != null ? (i / perLink) : ((i - li * perLink) / perLink);
+      const sign = (sFlipAlt && (li % 2 === 1)) ? -1 : 1;
+      const t = clamp((localF - 0.38) / 0.24, 0, 1);
+      const acc = sFlipAlt ? ((li % 2 === 1) ? PI : 0) : (li * PI);
+      twistStation(stations[i], acc + sign * PI * quintic(t));
+    }
+  }
+  function applyDiracTwistToStations(stations, basePts, sVals, prm, closed, linkCount, perLink, linkIndex) {
+    const baseFrames = closed ? buildClosedBishopFrames(basePts, 0) : buildOpenBishopFrames(basePts, 0);
+    const curv = computeDiscreteCurvature(basePts, closed);
+    const twistMode = prm.twistMode != null ? Number(prm.twistMode) : 0;
+    const isMirror = twistMode === 1 || twistMode === 3;
+    const twistSign = (twistMode === 2 || twistMode === 3) ? -1 : 1;
+    const twistTable = buildTwistTable(prm.twistZone != null ? Number(prm.twistZone) : 0, prm.twistWidth, prm.twistProfile);
+    const turnMag = Math.abs(prm.diracTurns || 0);
+    const tau = clamp(prm.diracPhase || 0, 0, 1);
+    const { evenTurns, remTurns } = splitDiracTurns(turnMag);
+    const effectiveMag = evenTurns * (1 - tau) + remTurns;
+    const steps = closed ? basePts.length : basePts.length - 1;
+    for (let i = 0; i < basePts.length; i++) {
+      const u = closed ? i / basePts.length : (steps > 0 ? i / steps : 0);
+      const s = sVals[i];
+      const fr = baseFrames[i];
+      const li = linkIndex != null ? linkIndex : Math.min(linkCount - 1, Math.floor(i / perLink));
+      const localS = linkIndex != null ? s : (-1 + 2 * ((i - li * perLink) / perLink));
+      let phi = 0;
+      if (isMirror) {
+        const envE = evalTwistE(twistTable, s);
+        if (linkCount > 1) {
+          const linkSign = (li % 2 === 1) ? -1 : 1;
+          phi = -2 * PI * effectiveMag * twistSign * linkSign * (1 - envE);
+        } else phi = 2 * PI * effectiveMag * twistSign * envE;
+      } else {
+        let uEff = u;
+        if (twistTable.zone !== 2) {
+          if (linkCount > 1) uEff = (li + 0.5 * (1 + evalTwistF(twistTable, localS))) / linkCount;
+          else uEff = 0.5 * (1 + evalTwistF(twistTable, s));
+        }
+        phi = 2 * PI * effectiveMag * twistSign * (uEff - 0.5);
+      }
+      const st = stations[i];
+      st.nx = fr.nx; st.ny = fr.ny; st.nz = fr.nz;
+      st.bx = fr.bx; st.by = fr.by; st.bz = fr.bz;
+      st.u = u; st.s = s; st.k = curv.vals[i]; st.kNorm = curv.norm[i];
+      twistStation(st, phi);
+    }
+    applySFlipToStations(stations, Number(prm.sFlip) === 1, Number(prm.sFlipAlt) === 1, linkCount, perLink, linkIndex);
+    return { minK: curv.min, maxK: curv.max };
+  }
+  function buildOpenC2Stations(steps, prm, halfW) {
+    const stations = new Array(steps + 1);
+    let minK = Infinity, maxK = 0;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, s = -1 + 2 * u;
+      const ev = evalC2Curve(s, prm);
+      const speed = Math.hypot(ev.vx, ev.vy, ev.vz) || 1e-8;
+      const Tx = ev.vx / speed, Ty = ev.vy / speed, Tz = ev.vz / speed;
+      const xyLen = Math.hypot(Tx, Ty);
+      const U1 = xyLen < 1e-6 ? { x: 1, y: 0, z: 0 } : { x: -Ty / xyLen, y: Tx / xyLen, z: 0 };
+      const U2 = cross(Tx, Ty, Tz, U1.x, U1.y, U1.z);
+      const va = cross(ev.vx, ev.vy, ev.vz, ev.ax, ev.ay, ev.az);
+      const kappa = Math.hypot(va.x, va.y, va.z) / (speed * speed * speed);
+      if (kappa < minK) minK = kappa;
+      if (kappa > maxK) maxK = kappa;
+      const ca = Math.cos(ev.alpha), sa = Math.sin(ev.alpha);
+      const nx = ca * U1.x + sa * U2.x, ny = ca * U1.y + sa * U2.y, nz = ca * U1.z + sa * U2.z;
+      const bVec = cross(Tx, Ty, Tz, nx, ny, nz);
+      stations[i] = { x: ev.x, y: ev.y, z: ev.z, nx, ny, nz, bx: bVec.x, by: bVec.y, bz: bVec.z, u, s, k: kappa, kNorm: 0, halfW };
+    }
+    const span = maxK - minK;
+    for (let i = 0; i <= steps; i++) stations[i].kNorm = span > 1e-10 ? (stations[i].k - minK) / span : 0;
+    return { stations, minK: Number.isFinite(minK) ? minK : 0, maxK };
+  }
+  function evalCutOpen(u, c, closed) {
+    if (c <= 0.0001) return 0;
+    if (c >= 0.9999) return 1;
+    const lead = c * (1 + CUT_RAMP);
+    if (!closed) return u >= lead ? 0 : quintic(clamp((lead - u) / CUT_RAMP, 0, 1));
+    if (u >= lead) return 0;
+    const tipFade = quintic(clamp((lead - u) / CUT_RAMP, 0, 1));
+    const wrapEndOpen = lead > 1 ? quintic(clamp((lead - 1) / CUT_RAMP, 0, 1)) : 0;
+    return tipFade * Math.max(wrapEndOpen, quintic(clamp(u / CUT_RAMP, 0, 1)));
+  }
+  function getDensity() { return clamp(Math.round(Number(state.params.meshDensity) || 2), 1, 3); }
+  function makeRibbonFromStations(stations, closed, prm, role, color, alpha, allPoints, forceHighWidth = false) {
+    const nSt = stations.length;
+    const c1 = clamp(prm.c1 || 0, 0, 1), c2 = clamp(prm.c2 || 0, 0, 1);
+    const c2A = clamp(c2 * 2, 0, 1), c2B = clamp((c2 - 0.5) * 2, 0, 1);
+    const gap = prm.cutGap != null ? prm.cutGap : 1.0;
+    const dens = getDensity();
+    const highWidthSubdiv = dens >= 2 && (nSt <= 650 || Boolean(forceHighWidth) || dens >= 3);
+    const pts = new Array(nSt * 8);
+    const cutStates = new Array(nSt);
+    for (let i = 0; i < nSt; i++) {
+      const st = stations[i];
+      const o1 = evalCutOpen(st.u, c1, closed);
+      const o2A = evalCutOpen(st.u, c2A, closed);
+      const o2B = evalCutOpen(st.u, c2B, closed);
+      cutStates[i] = { o1, o2A, o2B };
+      const bw = st.halfW * 0.5;
+      const g1 = 0.70 * bw * gap, g2 = 0.35 * bw * gap;
+      const b1 = 0.40 * bw * gap, b2 = 0.20 * bw * gap;
+      const d0 = -(g1 * o1 + g2 * o2A * (2 - o1));
+      const d1 = -(g1 * o1 - g2 * o2A * o1);
+      const d2 = (g1 * o1 - g2 * o2B * o1);
+      const d3 = (g1 * o1 + g2 * o2B * (2 - o1));
+      const l0 = -(b1 * o1 + b2 * o2A * (2 - o1));
+      const l1 = -(b1 * o1 - b2 * o2A * o1);
+      const l2 = (b1 * o1 - b2 * o2B * o1);
+      const l3 = (b1 * o1 + b2 * o2B * (2 - o1));
+      const bands = [[-2 * bw + d0, -bw + d0, l0], [-bw + d1, d1, l1], [d2, bw + d2, l2], [bw + d3, 2 * bw + d3, l3]];
+      const off = i * 8;
+      for (let b = 0; b < 4; b++) {
+        const [vL, vR, lift] = bands[b];
+        const pL = { x: st.x + vL * st.nx + lift * st.bx, y: st.y + vL * st.ny + lift * st.by, z: st.z + vL * st.nz + lift * st.bz, sx: 0, sy: 0, sz: 0 };
+        const pR = { x: st.x + vR * st.nx + lift * st.bx, y: st.y + vR * st.ny + lift * st.by, z: st.z + vR * st.nz + lift * st.bz, sx: 0, sy: 0, sz: 0 };
+        pts[off + b * 2] = pL;
+        pts[off + b * 2 + 1] = pR;
+        allPoints.push(pL, pR);
+      }
+    }
+    const quads = [], edges = [];
+    const segCount = closed ? nSt : nSt - 1;
+    for (let i = 0; i < segCount; i++) {
+      const iNext = (i + 1) % nSt;
+      const aOff = i * 8, bOff = iNext * 8;
+      const sA = stations[i], sB = stations[iNext];
+      const sMid = closed ? sA.s : (sA.s + sB.s) * 0.5;
+      const kNorm = (sA.kNorm + sB.kNorm) * 0.5;
+      const csA = cutStates[i], csB = cutStates[iNext];
+      const o1Max = Math.max(csA.o1, csB.o1), o2AMax = Math.max(csA.o2A, csB.o2A), o2BMax = Math.max(csA.o2B, csB.o2B);
+      const split1 = o1Max > 0.002, split2A = o2AMax > 0.002, split2B = o2BMax > 0.002;
+      if (split2A) quads.push({ a: aOff + 0, b: bOff + 0, c: bOff + 1, d: aOff + 1, s: sMid, kNorm, band: 0, open: o2AMax });
+      if (split2B) quads.push({ a: aOff + 6, b: bOff + 6, c: bOff + 7, d: aOff + 7, s: sMid, kNorm, band: 3, open: o2BMax });
+      if (split1) {
+        quads.push({ a: aOff + (split2A ? 2 : 0), b: bOff + (split2A ? 2 : 0), c: bOff + 3, d: aOff + 3, s: sMid, kNorm, band: split2A ? 1 : 0.5, open: o1Max });
+        quads.push({ a: aOff + 4, b: bOff + 4, c: bOff + (split2B ? 5 : 7), d: aOff + (split2B ? 5 : 7), s: sMid, kNorm, band: split2B ? 2 : 2.5, open: o1Max });
+      } else if (!split2A && !split2B) {
+        if (highWidthSubdiv) {
+          for (let k = 0; k < 4; k++) quads.push({ a: aOff + k * 2, b: bOff + k * 2, c: bOff + k * 2 + 1, d: aOff + k * 2 + 1, s: sMid, kNorm, band: -1, open: 0 });
+        } else {
+          quads.push({ a: aOff + 0, b: bOff + 0, c: bOff + 3, d: aOff + 3, s: sMid, kNorm, band: -1, open: 0 });
+          quads.push({ a: aOff + 4, b: bOff + 4, c: bOff + 7, d: aOff + 7, s: sMid, kNorm, band: -1, open: 0 });
+        }
+      } else {
+        quads.push({ a: aOff + (split2A ? 2 : 0), b: bOff + (split2A ? 2 : 0), c: bOff + (split2B ? 5 : 7), d: aOff + (split2B ? 5 : 7), s: sMid, kNorm, band: -1, open: 0 });
+      }
+      edges.push({ a: aOff + 0, b: bOff + 0, kind: 'outer' }, { a: aOff + 7, b: bOff + 7, kind: 'outer' });
+      if (split1) edges.push({ a: aOff + 3, b: bOff + 3, kind: 'cut1' }, { a: aOff + 4, b: bOff + 4, kind: 'cut1' });
+      else edges.push({ a: aOff + 3, b: bOff + 3, kind: 'guide' });
+      if (split2A) edges.push({ a: aOff + 1, b: bOff + 1, kind: 'cut2' }, { a: aOff + 2, b: bOff + 2, kind: 'cut2' });
+      if (split2B) edges.push({ a: aOff + 5, b: bOff + 5, kind: 'cut2' }, { a: aOff + 6, b: bOff + 6, kind: 'cut2' });
+    }
+    let cutC1 = null, cutC2 = null;
+    if (c1 > 0.002 && c1 < 0.998) cutC1 = pts[clamp(Math.floor(Math.min(0.999, c1 * (1 + CUT_RAMP)) * (nSt - 1)), 0, nSt - 1) * 8 + 3];
+    if (c2 > 0.002 && c2 < 0.998) {
+      const isSecond = c2 >= 0.5;
+      const localC = isSecond ? (c2 - 0.5) * 2 : c2 * 2;
+      cutC2 = pts[clamp(Math.floor(Math.min(0.999, localC * (1 + CUT_RAMP)) * (nSt - 1)), 0, nSt - 1) * 8 + (isSecond ? 5 : 1)];
+    }
+    return { role, color, alpha, closed, pts, quads, edges, cutC1, cutC2,
+      centerStart: pts[3], centerMid: pts[(nSt >> 1) * 8 + 3], centerEnd: pts[(nSt - 1) * 8 + 3] };
+  }
+  function normalizeGeometry(allPoints, refitScale) {
+    const n = allPoints.length;
+    if (n === 0) return;
+    if (refitScale || !Number.isFinite(state.normScale) || state.normScale <= 0) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const p = allPoints[i];
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+        if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+      }
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+      let maxRSq = 0;
+      for (let i = 0; i < n; i++) {
+        const p = allPoints[i];
+        const rSq = (p.x - cx) ** 2 + (p.y - cy) ** 2 + (p.z - cz) ** 2;
+        if (rSq > maxRSq) maxRSq = rSq;
+      }
+      state.normScale = CAM_CFG.TARGET_RADIUS / (Math.sqrt(maxRSq) || 1);
+    }
+    const sc = state.normScale;
+    for (let i = 0; i < n; i++) { allPoints[i].x *= sc; allPoints[i].y *= sc; allPoints[i].z *= sc; }
+  }
+  function splitDiracTurns(turns) {
+    const absN = Math.abs(turns), sign = turns < 0 ? -1 : 1;
+    const pairCount = (Math.abs((absN % 2) - 1.5) < 0.01) ? Math.round(absN / 2) : Math.floor(absN / 2);
+    const evenTurns = sign * 2 * pairCount;
+    return { evenTurns, remTurns: turns - evenTurns };
+  }
+  function buildChainCenterline(count, prm, dens) {
+    const curvePrm = { R0: prm.R0, lambda: prm.lambda, kz: prm.kz, omega0Mul: 0 };
+    const perLink = (count === 2 ? 120 : 96) * dens;
+    const zUnit = 90 * prm.kz * prm.lambda;
+    const pts = [], sVals = [], sNodeIndices = [];
+    for (let m = 0; m < count; m++) {
+      const zOff = (2 * m - (count - 1)) * zUnit;
+      const flipped = (m % 2 === 1);
+      const jEnd = (m === count - 1) ? perLink : perLink - 1;
+      for (let j = 0; j <= jEnd; j++) {
+        const f = j / perLink, s = flipped ? (1 - 2 * f) : (-1 + 2 * f);
+        const ev = evalC2Curve(s, curvePrm);
+        if (j === (perLink >> 1)) sNodeIndices.push(pts.length);
+        pts.push({ x: ev.x, y: flipped ? -ev.y : ev.y, z: zOff + (flipped ? -ev.z : ev.z) });
+        sVals.push(s);
+      }
+    }
+    return { pts, sVals, sNodeIndices, perLink };
+  }
+  function buildRing6Centerline(prm, dens) {
+    const curvePrm = { R0: prm.R0, lambda: prm.lambda, kz: prm.kz, omega0Mul: 0 };
+    const perLink = 72 * dens;
+    const A = { x: prm.R0 * prm.lambda, y: 0, z: 90 * prm.kz * prm.lambda };
+    const T = new Array(6);
+    T[0] = { x: 0, y: 0, z: 0 };
+    let sumX = 0, sumZ = 0;
+    for (let m = 0; m < 5; m++) {
+      const rCur = rotY(A, (m * PI) / 3), rNxt = rotY(A, ((m + 1) * PI) / 3);
+      T[m + 1] = { x: T[m].x - rCur.x - rNxt.x, y: 0, z: T[m].z - rCur.z - rNxt.z };
+      sumX += T[m + 1].x; sumZ += T[m + 1].z;
+    }
+    const cx = sumX / 6, cz = sumZ / 6;
+    for (let m = 0; m < 6; m++) { T[m].x -= cx; T[m].z -= cz; }
+    const pts = [], sVals = [], sNodeIndices = [];
+    for (let m = 0; m < 6; m++) {
+      const ang = (m * PI) / 3, off = T[m];
+      for (let j = 0; j < perLink; j++) {
+        const s = 1 - (2 * j) / perLink;
+        const ev = evalC2Curve(s, curvePrm);
+        const rp = rotY({ x: ev.x, y: ev.y, z: ev.z }, ang);
+        if (j === (perLink >> 1)) sNodeIndices.push(pts.length);
+        pts.push({ x: off.x + rp.x, y: rp.y, z: off.z + rp.z });
+        sVals.push(s);
+      }
+    }
+    return { pts, sVals, sNodeIndices, perLink };
+  }
+  function buildClassicC2(refitScale) {
+    const prm = state.params, dens = getDensity();
+    const halfW = (prm.Rb * prm.R0 * prm.lambda) / 7;
+    const data = buildOpenC2Stations(144 * dens, prm, halfW);
+    applySFlipToStations(data.stations, Number(prm.sFlip) === 1, false, 1, data.stations.length);
+    state.topo = computeTwistAndWrithe(data.stations, false);
+    const isTwisted = Math.abs(prm.omega0Mul || 0) > 1e-4 || Number(prm.sFlip) === 1;
+    const allPoints = [];
+    const rb = makeRibbonFromStations(data.stations, false, prm, 'sfiral-zones', state.colors.rightCoil, 0.96, allPoints, isTwisted);
+    normalizeGeometry(allPoints, refitScale);
+    state.minKappa = data.minK; state.maxKappa = data.maxK;
+    return { ribbons: [rb], allPoints,
+      markers: { vMinus: rb.centerStart, sNodes: [{ p: rb.centerMid, label: 'S' }], vPlus: rb.centerEnd, cutC1: rb.cutC1 ? [rb.cutC1] : [], cutC2: rb.cutC2 ? [rb.cutC2] : [] },
+      minKappa: state.minKappa, maxKappa: state.maxKappa, key: 'classic', showCurvature: state.showCurvature,
+      colorMode: Number(prm.colorMode) || 0, isCut: prm.c1 > 0.002 || prm.c2 > 0.002 };
+  }
+  function buildChainC2(count, refitScale) {
+    const prm = state.params, dens = getDensity();
+    const ch = buildChainCenterline(count, prm, dens);
+    const halfW = (prm.Rb * prm.R0 * prm.lambda) / 7;
+    const data = buildStationsFromCenterline(ch.pts, ch.sVals, false, (prm.omega0Mul || 0) * PI, halfW);
+    applySFlipToStations(data.stations, Number(prm.sFlip) === 1, Number(prm.sFlipAlt) === 1, count, ch.perLink);
+    state.topo = computeTwistAndWrithe(data.stations, false);
+    const isTwisted = Math.abs(prm.omega0Mul || 0) > 1e-4 || Number(prm.sFlip) === 1;
+    const allPoints = [];
+    const rb = makeRibbonFromStations(data.stations, false, prm, 'sfiral-zones', state.colors.rightCoil, 0.96, allPoints, isTwisted);
+    normalizeGeometry(allPoints, refitScale);
+    state.minKappa = data.minK; state.maxKappa = data.maxK;
+    const sNodes = ch.sNodeIndices.map((idx, k) => ({ p: rb.pts[idx * 8 + 3], label: count === 2 ? `S${k + 1}` : '' }));
+    return { ribbons: [rb], allPoints,
+      markers: { vMinus: rb.centerStart, sNodes, vPlus: rb.centerEnd, cutC1: rb.cutC1 ? [rb.cutC1] : [], cutC2: rb.cutC2 ? [rb.cutC2] : [] },
+      minKappa: state.minKappa, maxKappa: state.maxKappa, key: state.key, showCurvature: state.showCurvature,
+      colorMode: Number(prm.colorMode) || 0, isCut: prm.c1 > 0.002 || prm.c2 > 0.002 };
+  }
+  function buildRing6C2(refitScale) {
+    const prm = state.params, dens = getDensity();
+    const rg = buildRing6Centerline(prm, dens);
+    const halfW = (prm.Rb * prm.R0 * prm.lambda) / 7.5;
+    const data = buildStationsFromCenterline(rg.pts, rg.sVals, true, (prm.omega0Mul || 0) * PI, halfW);
+    applySFlipToStations(data.stations, Number(prm.sFlip) === 1, Number(prm.sFlipAlt) === 1, 6, rg.perLink);
+    state.topo = computeTwistAndWrithe(data.stations, true);
+    const isTwisted = Math.abs(prm.omega0Mul || 0) > 1e-4 || Number(prm.sFlip) === 1;
+    const allPoints = [];
+    const rb = makeRibbonFromStations(data.stations, true, prm, 'sfiral-zones', state.colors.rightCoil, 0.96, allPoints, isTwisted);
+    normalizeGeometry(allPoints, refitScale);
+    state.minKappa = data.minK; state.maxKappa = data.maxK;
+    const sNodes = rg.sNodeIndices.map((idx) => ({ p: rb.pts[idx * 8 + 3], label: '' }));
+    return { ribbons: [rb], allPoints,
+      markers: { sNodes, cutC1: rb.cutC1 ? [rb.cutC1] : [], cutC2: rb.cutC2 ? [rb.cutC2] : [] },
+      minKappa: state.minKappa, maxKappa: state.maxKappa, key: 'ring6', showCurvature: state.showCurvature,
+      colorMode: Number(prm.colorMode) || 0, isCut: prm.c1 > 0.002 || prm.c2 > 0.002 };
+  }
+  function buildDiracC2(refitScale) {
+    const prm = state.params, dens = getDensity();
+    const baseKind = Number(prm.diracBase) || 2;
+    const isStraight = baseKind === 2, isRing = baseKind === 5, isChain = baseKind === 3 || baseKind === 4;
+    const isRigid = isStraight ? (prm.diracRigidity != null ? Number(prm.diracRigidity) !== 0 : false) : true;
+    const twistMode = prm.twistMode != null ? Number(prm.twistMode) : 0;
+    const isMirror = twistMode === 1 || twistMode === 3;
+    const twistSign = (twistMode === 2 || twistMode === 3) ? -1 : 1;
+    const twistTable = buildTwistTable(prm.twistZone != null ? Number(prm.twistZone) : 0, prm.twistWidth, prm.twistProfile);
+    const closedRibbon = isRing && isRigid;
+    const curvePrm = { R0: prm.R0, lambda: prm.lambda, kz: prm.kz, omega0Mul: 0 };
+    let basePts = [], sVals = [], linkCount = 1, perLink = 160 * dens, sNodeIndices = [];
+    if (isStraight) {
+      const steps = 160 * dens; perLink = steps;
+      for (let i = 0; i <= steps; i++) { const s = -1 + 2 * (i / steps); sVals.push(s); basePts.push({ x: s * prm.R0 * 2.0, y: 0, z: 0 }); }
+    } else if (baseKind === 1) {
+      const steps = 160 * dens; perLink = steps; sNodeIndices = [steps >> 1];
+      for (let i = 0; i <= steps; i++) { const s = -1 + 2 * (i / steps); sVals.push(s); const ev = evalC2Curve(s, curvePrm); basePts.push({ x: ev.x, y: ev.y, z: ev.z }); }
+    } else if (isChain) {
+      linkCount = baseKind === 3 ? 2 : 4;
+      const ch = buildChainCenterline(linkCount, prm, dens);
+      basePts = ch.pts; sVals = ch.sVals; perLink = ch.perLink; sNodeIndices = ch.sNodeIndices;
+    } else {
+      linkCount = 6;
+      const rg = buildRing6Centerline(prm, dens);
+      basePts = rg.pts; sVals = rg.sVals; perLink = rg.perLink; sNodeIndices = rg.sNodeIndices;
+    }
+    const steps = closedRibbon ? basePts.length : basePts.length - 1;
+    const baseFrames = isRing ? buildClosedBishopFrames(basePts, 0) : buildOpenBishopFrames(basePts, 0);
+    if (refitScale || !Number.isFinite(state.normScale) || state.normScale <= 0) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < basePts.length; i++) {
+        const p = basePts[i];
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+        if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+      }
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+      let maxRSq = 0;
+      for (let i = 0; i < basePts.length; i++) {
+        const p = basePts[i];
+        const rSq = (p.x - cx) ** 2 + (p.y - cy) ** 2 + (p.z - cz) ** 2;
+        if (rSq > maxRSq) maxRSq = rSq;
+      }
+      state.normScale = CAM_CFG.TARGET_RADIUS / (Math.sqrt(maxRSq) || 1);
+    }
+    const turnMag = Math.abs(prm.diracTurns || 0);
+    const tau = clamp(prm.diracPhase || 0, 0, 1);
+    const { evenTurns, remTurns } = splitDiracTurns(turnMag);
+    const effectiveMag = evenTurns * (1 - tau) + remTurns;
+    const halfW = (prm.Rb * prm.R0 * prm.lambda) / (isRing ? 7.5 : 7.0);
+    let stations, minK = 0, maxK = 0;
+    if (isRigid) {
+      const curv = computeDiscreteCurvature(basePts, closedRibbon);
+      minK = curv.min; maxK = curv.max;
+      stations = new Array(basePts.length);
+      for (let i = 0; i < basePts.length; i++) {
+        const u = closedRibbon ? i / basePts.length : (steps > 0 ? i / steps : 0);
+        const s = sVals[i], fr = baseFrames[i];
+        let phi = 0;
+        if (isMirror) {
+          const envE = evalTwistE(twistTable, s);
+          if (linkCount > 1) {
+            const linkIdx = Math.min(linkCount - 1, Math.floor(i / perLink));
+            const linkSign = (isChain && (linkIdx % 2 === 1)) ? -1 : 1;
+            phi = -2 * PI * effectiveMag * twistSign * linkSign * (1 - envE);
+          } else phi = 2 * PI * effectiveMag * twistSign * envE;
+        } else {
+          let uEff = u;
+          if (twistTable.zone !== 2) {
+            if (linkCount > 1) {
+              const linkIdx = Math.min(linkCount - 1, Math.floor(i / perLink));
+              const localS = -1 + 2 * ((i - linkIdx * perLink) / perLink);
+              uEff = (linkIdx + 0.5 * (1 + evalTwistF(twistTable, localS))) / linkCount;
+            } else uEff = 0.5 * (1 + evalTwistF(twistTable, s));
+          }
+          phi = 2 * PI * effectiveMag * twistSign * (uEff - 0.5);
+        }
+        const st = { x: basePts[i].x, y: basePts[i].y, z: basePts[i].z,
+          nx: fr.nx, ny: fr.ny, nz: fr.nz, bx: fr.bx, by: fr.by, bz: fr.bz,
+          u, s, k: curv.vals[i], kNorm: curv.norm[i], halfW };
+        twistStation(st, phi);
+        stations[i] = st;
+      }
+      if (!isStraight) applySFlipToStations(stations, Number(prm.sFlip) === 1, Number(prm.sFlipAlt) === 1, linkCount, perLink);
+    } else {
+      const ds = new Array(steps);
+      for (let i = 0; i < steps; i++) {
+        const pA = basePts[i], pB = basePts[(i + 1) % basePts.length];
+        ds[i] = Math.hypot(pB.x - pA.x, pB.y - pA.y, pB.z - pA.z);
+      }
+      const signedEven = evenTurns * twistSign, signedRem = remTurns * twistSign;
+      const alpha = HALF_PI * tau, sa = Math.sin(alpha), ca = Math.cos(alpha);
+      const sa2 = sa * sa, ca2 = ca * ca, saca = sa * ca;
+      const posPts = new Array(basePts.length), locT = new Array(basePts.length), locN = new Array(basePts.length), locB = new Array(basePts.length);
+      for (let i = 0; i < basePts.length; i++) {
+        const u = steps > 0 ? i / steps : 0, s = sVals[i];
+        const paramU = isMirror ? evalTwistE(twistTable, s) : (twistTable.zone === 2 ? u : 0.5 * (1 + evalTwistF(twistTable, s)));
+        const th = PI * signedEven * paramU, ct = Math.cos(th), st = Math.sin(th);
+        const we = sa2 + ca2 * ct, xe = saca * (1 - ct), ze = ca * st;
+        const phiR = PI * signedRem * paramU, cr = Math.cos(phiR), sr = Math.sin(phiR);
+        const w = cr * we - sr * ze, x = cr * xe, y = sr * xe, z = cr * ze + sr * we;
+        const c1x = 1 - 2 * (y * y + z * z), c1y = 2 * (x * y + w * z), c1z = 2 * (x * z - w * y);
+        const c2x = 2 * (x * y - w * z), c2y = 1 - 2 * (x * x + z * z), c2z = 2 * (y * z + w * x);
+        const c3x = 2 * (x * z + w * y), c3y = 2 * (y * z - w * x), c3z = 1 - 2 * (x * x + y * y);
+        const fr = baseFrames[i];
+        locN[i] = { x: c1x * fr.nx + c1y * fr.bx + c1z * fr.tx, y: c1x * fr.ny + c1y * fr.by + c1z * fr.tz, z: c1x * fr.nz + c1y * fr.bz + c1z * fr.tz };
+        locB[i] = { x: c2x * fr.nx + c2y * fr.bx + c2z * fr.tx, y: c2x * fr.ny + c2y * fr.by + c2z * fr.tz, z: c2x * fr.nz + c2y * fr.bz + c2z * fr.tz };
+        locT[i] = { x: c3x * fr.nx + c3y * fr.bx + c3z * fr.tx, y: c3x * fr.ny + c3y * fr.by + c3z * fr.tz, z: c3x * fr.nz + c3y * fr.bz + c3z * fr.tz };
+      }
+      posPts[0] = { x: 0, y: 0, z: 0 };
+      for (let i = 1; i < basePts.length; i++) {
+        const len = ds[i - 1], tPrev = locT[i - 1], tCur = locT[i];
+        posPts[i] = { x: posPts[i - 1].x + 0.5 * (tPrev.x + tCur.x) * len, y: posPts[i - 1].y + 0.5 * (tPrev.y + tCur.y) * len, z: posPts[i - 1].z + 0.5 * (tPrev.z + tCur.z) * len };
+      }
+      const lastIdx = basePts.length - 1;
+      const ax = 0.5 * (posPts[0].x + posPts[lastIdx].x), ay = 0.5 * (posPts[0].y + posPts[lastIdx].y), az = 0.5 * (posPts[0].z + posPts[lastIdx].z);
+      for (let i = 0; i < basePts.length; i++) { posPts[i].x -= ax; posPts[i].y -= ay; posPts[i].z -= az; }
+      const curv = computeDiscreteCurvature(posPts, false);
+      minK = curv.min; maxK = curv.max;
+      stations = new Array(basePts.length);
+      for (let i = 0; i < basePts.length; i++) {
+        stations[i] = { x: posPts[i].x, y: posPts[i].y, z: posPts[i].z,
+          nx: locN[i].x, ny: locN[i].y, nz: locN[i].z, bx: locB[i].x, by: locB[i].y, bz: locB[i].z,
+          u: steps > 0 ? i / steps : 0, s: sVals[i], k: curv.vals[i], kNorm: curv.norm[i], halfW };
+      }
+    }
+    state.topo = computeTwistAndWrithe(stations, closedRibbon);
+    const allPoints = [];
+    const rb = makeRibbonFromStations(stations, closedRibbon, prm, 'sfiral-zones', state.colors.rightCoil, 0.97, allPoints, true);
+    normalizeGeometry(allPoints, false);
+    state.minKappa = minK; state.maxKappa = maxK;
+    const sNodes = isStraight ? [] : sNodeIndices.map((idx, k) => ({ p: rb.pts[idx * 8 + 3], label: baseKind === 1 ? 'S' : (baseKind === 3 ? `S${k + 1}` : '') }));
+    return { ribbons: [rb], allPoints,
+      markers: { vMinus: closedRibbon ? null : rb.centerStart, sNodes, vPlus: closedRibbon ? null : rb.centerEnd, cutC1: rb.cutC1 ? [rb.cutC1] : [], cutC2: rb.cutC2 ? [rb.cutC2] : [] },
+      minKappa: state.minKappa, maxKappa: state.maxKappa, key: 'dirac', showCurvature: state.showCurvature,
+      colorMode: prm.colorMode != null ? Number(prm.colorMode) : 1, isCut: prm.c1 > 0.002 || prm.c2 > 0.002 };
+  }
+  function balanceMixedLinks(links) {
+    if (!Array.isArray(links)) return [];
+    const out = [];
+    for (const lk of links) {
+      if (!lk || !Array.isArray(lk.points)) continue;
+      const points = [];
+      for (const p of lk.points) {
+        if (!Array.isArray(p) || p.length < 3) continue;
+        const x = Number(p[0]), y = Number(p[1]), z = Number(p[2]);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        const prev = points[points.length - 1];
+        if (prev && prev[0] === x && prev[1] === y && prev[2] === z) continue;
+        points.push([x, y, z]);
+      }
+      if (points.length < 2) continue;
+      const scale = Number.isFinite(lk.scale) && lk.scale > 0 ? clamp(lk.scale, 0.02, 4) : 1;
+      out.push({ points, scale, closed: Boolean(lk.closed) });
+    }
+    return out;
+  }
+  function buildLibraryGeometry(libId, refitScale) {
+    const lib = getModelsLib();
+    const built = lib && typeof lib.buildGeometry === 'function' ? lib.buildGeometry(libId) : null;
+    const links = balanceMixedLinks(built && Array.isArray(built.links) ? built.links : []);
+    if (!links.length) return buildClassicC2(refitScale);
+    const prm = state.params;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const lk of links) for (const p of lk.points) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+      if (p[2] < minZ) minZ = p[2]; if (p[2] > maxZ) maxZ = p[2];
+    }
+    const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+    let maxRSq = 0;
+    for (const lk of links) for (const p of lk.points) {
+      const rSq = (p[0] - cx) ** 2 + (p[1] - cy) ** 2 + (p[2] - cz) ** 2;
+      if (rSq > maxRSq) maxRSq = rSq;
+    }
+    const modelR = Math.sqrt(maxRSq) || 1;
+    const closeTol = Math.max(1e-6, modelR * 1e-4);
+    const unitW = Math.max(1e-6, modelR * 0.045 * (prm.Rb || 1));
+    const allPoints = [], ribbons = [], sNodes = [], cutC1 = [], cutC2 = [];
+    let minK = Infinity, maxK = 0;
+    let twSum = 0, twLSum = 0, twRSum = 0, wrSum = 0, lkSum = 0;
+    const hasTwist = Math.abs(prm.diracTurns || 0) > 1e-4;
+    const hasFlip = Number(prm.sFlip) === 1;
+    for (let idx = 0; idx < links.length; idx++) {
+      const lk = links[idx];
+      let pts = lk.points.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+      if (pts.length < 2) continue;
+      let closed = Boolean(lk.closed);
+      const first = pts[0], last = pts[pts.length - 1];
+      const endGap = Math.hypot(first.x - last.x, first.y - last.y, first.z - last.z);
+      if (pts.length > 3 && endGap < closeTol) { closed = true; pts = pts.slice(0, -1); }
+      const n = pts.length;
+      const sVals = pts.map((_, i) => -1 + (2 * i) / (n - 1));
+      const builtSt = buildStationsFromCenterline(pts, sVals, closed, 0, unitW * lk.scale);
+      let kMin = builtSt.minK, kMax = builtSt.maxK;
+      if (hasTwist) {
+        const c = applyDiracTwistToStations(builtSt.stations, pts, sVals, prm, closed, links.length, n, idx);
+        kMin = c.minK; kMax = c.maxK;
+      } else if (hasFlip) {
+        applySFlipToStations(builtSt.stations, true, Number(prm.sFlipAlt) === 1, links.length, n, idx);
+      }
+      if (kMin < minK) minK = kMin;
+      if (kMax > maxK) maxK = kMax;
+      const topo = computeTwistAndWrithe(builtSt.stations, closed);
+      twSum += topo.tw; twLSum += topo.twLeft; twRSum += topo.twRight; wrSum += topo.wr; lkSum += topo.lk;
+      const rb = makeRibbonFromStations(builtSt.stations, closed, prm, 'sfiral-zones', state.colors.rightCoil, 0.96, allPoints, true);
+      ribbons.push(rb);
+      if (rb.centerMid) sNodes.push({ p: rb.centerMid, label: links.length <= 4 ? `S${idx + 1}` : '' });
+      if (rb.cutC1) cutC1.push(rb.cutC1);
+      if (rb.cutC2) cutC2.push(rb.cutC2);
+    }
+    if (!ribbons.length) return buildClassicC2(refitScale);
+    normalizeGeometry(allPoints, refitScale);
+    state.topo = { tw: twSum, twLeft: twLSum, twRight: twRSum, wr: wrSum, wrLeft: 0, wrRight: 0, lk: lkSum };
+    state.minKappa = Number.isFinite(minK) ? minK : 0;
+    state.maxKappa = maxK;
+    return { ribbons, allPoints, markers: { sNodes, cutC1, cutC2 },
+      minKappa: state.minKappa, maxKappa: state.maxKappa, key: 'dirac', showCurvature: state.showCurvature,
+      colorMode: Number(prm.colorMode) || 0, isCut: prm.c1 > 0.002 || prm.c2 > 0.002 };
+  }
+  function rebuild(refitScale = true) {
+    if (state.libraryId) { geometry = buildLibraryGeometry(state.libraryId, refitScale); return geometry; }
+    switch (state.key) {
+      case 'classic': geometry = buildClassicC2(refitScale); break;
+      case 'chain2': geometry = buildChainC2(2, refitScale); break;
+      case 'chain4': geometry = buildChainC2(4, refitScale); break;
+      case 'ring6': geometry = buildRing6C2(refitScale); break;
+      case 'dirac': geometry = buildDiracC2(refitScale); break;
+      default: geometry = buildClassicC2(refitScale);
+    }
+    return geometry;
+  }
+  function applyPreset(num) {
+    const id = PRESETS[num] ? Number(num) : 1;
+    const preset = PRESETS[id] || { key: 'classic', defaults: {}, defaultCurvature: false };
+    state.presetId = id;
+    state.libraryId = ''; state.libraryName = ''; state.libraryTag = '';
+    state.key = preset.key || 'classic';
+    state.params = Object.assign({}, makeBaseParams(), preset.defaults || {});
+    state.showCurvature = Boolean(preset.defaultCurvature);
+    state.normScale = 0; state.diracDir = 1; state.diracHold = 0;
+    rebuild(true);
+    return preset;
+  }
+  function loadLibraryModel(id) {
+    const cleanId = id ? String(id) : '';
+    if (!cleanId) { clearLibraryModel(); return; }
+    const lib = getModelsLib();
+    const m = lib && typeof lib.getById === 'function' ? lib.getById(cleanId) : null;
+    state.libraryId = cleanId;
+    state.libraryName = m ? (m.name || m.title || cleanId) : cleanId;
+    state.libraryTag = m && m.short ? m.short : 'TXT';
+    state.key = 'library';
+    state.params = Object.assign({}, makeBaseParams(), {
+      Rb: 1.0, meshDensity: 2, colorMode: 0, c1: 0, c2: 0, cutGap: 1.0, omega0Mul: 0,
+      sFlip: 0, sFlipAlt: 0, diracTurns: 0, diracPhase: 0,
+      twistMode: 0, twistZone: 0, twistProfile: 0, twistWidth: 0.45
+    });
+    state.normScale = 0; state.diracDir = 1; state.diracHold = 0;
+    rebuild(true);
+  }
+  function clearLibraryModel() { applyPreset(state.presetId || 1); }
+  function setParam(key, value) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return;
+    state.params[key] = num;
+    if (key === 'diracBase') state.params.diracRigidity = (num === 2) ? 0 : 1;
+    if (key === 'diracRigidity' && Number(state.params.diracBase) !== 2) state.params.diracRigidity = 1;
+    if (key === 'diracPhase') state.diracHold = 0;
+    const keepScale = key === 'c1' || key === 'c2' || key === 'cutGap' || key === 'Rb' ||
+      key === 'omega0Mul' || key === 'diracPhase' || key === 'diracTurns' ||
+      key === 'colorMode' || key === 'sFlip' || key === 'sFlipAlt' ||
+      key === 'diracRigidity' || key === 'twistMode' || key === 'twistZone' ||
+      key === 'twistProfile' || key === 'twistWidth' || key === 'meshDensity';
+    rebuild(!keepScale);
+  }
+  function setColor(key, hex) {
+    if (!Object.prototype.hasOwnProperty.call(state.colors, key)) return;
+    const rgb = hexToRgb(hex);
+    if (rgb) state.colors[key] = rgb;
+  }
+  function resetColors() { state.colors = makeDefaultColors(); }
+  function getColorsHex() {
+    const out = {};
+    for (const k of Object.keys(state.colors)) out[k] = rgbToHex(state.colors[k]);
+    return out;
+  }
+  function togglePlay() { state.playing = !state.playing; return state.playing; }
+  function setPlaying(val) { state.playing = Boolean(val); return state.playing; }
+  function toggleCurvature() { state.showCurvature = !state.showCurvature; geometry.showCurvature = state.showCurvature; return state.showCurvature; }
+  function step(dt = 0.016, isDraggingOrbit = false) {
+    if (!state.playing) return false;
+    const safeDt = Math.min(dt, 0.05);
+    const phaseMode = (state.key === 'dirac' || state.key === 'library') && Math.abs(state.params.diracTurns || 0) > 1e-3;
+    if (phaseMode) {
+      if (state.diracHold > 0) { state.diracHold -= safeDt; return false; }
+      let next = (state.params.diracPhase || 0) + state.diracDir * safeDt * 0.28;
+      if (next >= 1) { next = 1; state.diracDir = -1; state.diracHold = 0.75; }
+      else if (next <= 0) { next = 0; state.diracDir = 1; state.diracHold = 0.75; }
+      state.params.diracPhase = next;
+      rebuild(false);
+      return true;
+    }
+    if (!isDraggingOrbit && App.camera) App.camera.rotateYaw(safeDt * 0.48);
+    return false;
+  }
+  function getBounds() { return App.camera ? App.camera.computeBounds(geometry.allPoints) : null; }
+  function fmtTopoVal(v) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); }
+  function getStatusText() {
+    const t = state.topo;
+    const tw = fmtTopoVal(t.tw), wr = fmtTopoVal(t.wr), lk = fmtTopoVal(t.lk);
+    if (state.libraryId) return `${state.libraryTag || 'TXT'} · Tw ${tw} Wr ${wr} Lk ${lk}`;
+    if (state.key === 'dirac') {
+      const base = Number(state.params.diracBase) || 2;
+      const names = { 1: 'Сфираль', 2: 'Дирак', 3: '×2', 4: '×4', 5: 'Кольцо' };
+      const modeTag = (base === 2 && Number(state.params.diracRigidity) === 0) ? 'SU(2)' : 'C²';
+      return `${names[base]} (${modeTag}) · Tw ${tw} Wr ${wr} Lk ${lk}`;
+    }
+    if (state.key === 'ring6') return `Lk ${lk} (Tw ${tw} + Wr ${wr})`;
+    if (state.showCurvature) return `κmax ${state.maxKappa < 1 ? state.maxKappa.toFixed(3) : state.maxKappa.toFixed(2)}`;
+    return `C² · Tw ${tw} Wr ${wr}`;
+  }
+  App.sfiral = { state, applyPreset, loadLibraryModel, clearLibraryModel, setParam, setColor, resetColors,
+    getColors: () => state.colors, getColorsHex, togglePlay, setPlaying, toggleCurvature, rebuild, step,
+    getGeometry: () => geometry, getBounds, getStatusText };
+})();
+</script>
+
+<script>
+/* ============================ RENDERER ============================ */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const MOB_CFG = App.CONFIG.MOBIUS;
+  const SF_CFG = App.CONFIG.SFIRAL;
+  let canvas = null, ctx = null, w = 0, h = 0, dpr = 1, cachedTheme = '';
+  let theme = { isLight: false, g1: '#101a33', g2: '#050810', gd: '#141d3a',
+    stroke: 'rgba(255,255,255,0.08)', txt: '#eef3ff', muted: '#93a8c8',
+    panel: 'rgba(12,19,34,0.78)', line: 'rgba(140,175,230,0.28)',
+    accent: '#16b3c6', amber: '#ffb020', pink: '#ff2e88', ok: '#9ef01a' };
+  const LL = Math.hypot(0.5, 0.8, 0.4);
+  const LX = 0.5 / LL, LY = 0.8 / LL, LZ = 0.4 / LL;
+  const tmpB = { sx: 0, sy: 0, sz: 0 };
+  const tmpTarget = { sx: 0, sy: 0, sz: 0 };
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function quintic(t) { const u = clamp(t, 0, 1); return u * u * u * (10 + u * (-15 + 6 * u)); }
+  function lerpRgb(c1, c2, t) {
+    const u = clamp(t, 0, 1);
+    return [c1[0] + (c2[0] - c1[0]) * u, c1[1] + (c2[1] - c1[1]) * u, c1[2] + (c2[2] - c1[2]) * u];
+  }
+  function rgbStr(rgb, mul = 1, alpha = 1) {
+    const r = clamp(Math.round(rgb[0] * mul), 0, 255);
+    const g = clamp(Math.round(rgb[1] * mul), 0, 255);
+    const b = clamp(Math.round(rgb[2] * mul), 0, 255);
+    if (alpha >= 0.995) return `rgb(${r},${g},${b})`;
+    return `rgba(${r},${g},${b},${clamp(alpha, 0, 1).toFixed(3)})`;
+  }
+  function getActivePalette() {
+    if (App.sfiral && App.sfiral.getColors) return App.sfiral.getColors();
+    return SF_CFG.COLORS;
+  }
+  function sampleCurvatureColor(t) {
+    const stops = SF_CFG.CURVATURE_STOPS;
+    const u = clamp(t, 0, 1);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i], b = stops[i + 1];
+      if (u >= a.t && u <= b.t) return lerpRgb(a.rgb, b.rgb, (u - a.t) / (b.t - a.t || 1));
+    }
+    return stops[stops.length - 1].rgb;
+  }
+  function sampleSfiralZoneColor(s, pal) {
+    const left = pal.leftCoil || SF_CFG.COLORS.leftCoil;
+    const mid = pal.sZone || SF_CFG.COLORS.sZone;
+    const right = pal.rightCoil || SF_CFG.COLORS.rightCoil;
+    const wZone = 0.36;
+    if (s <= -wZone) return left;
+    if (s >= wZone) return right;
+    if (s < 0) return lerpRgb(left, mid, quintic((s + wZone) / wZone));
+    return lerpRgb(mid, right, quintic(s / wZone));
+  }
+  function shadeCutBand(rgb, band, openAmount) {
+    if (band < 0 || openAmount <= 0.01) return rgb;
+    const idx = clamp(Math.round(band), 0, 3);
+    return lerpRgb(rgb, MOB_CFG.BAND_COLORS[idx], 0.22 * clamp(openAmount, 0, 1));
+  }
+  function refreshTheme(force = false) {
+    const htmlEl = document.documentElement;
+    const attr = htmlEl.getAttribute('data-theme') || 'dark';
+    if (!force && attr === cachedTheme) return;
+    cachedTheme = attr;
+    const cs = getComputedStyle(htmlEl);
+    const read = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+    const light = attr === 'light';
+    theme = {
+      isLight: light,
+      g1: read('--bg-grad-1', light ? '#ffffff' : '#101a33'),
+      g2: read('--bg-grad-2', light ? '#dfe6f2' : '#050810'),
+      gd: read('--bg-dynamo', light ? '#e8eefc' : '#141d3a'),
+      stroke: read('--mesh-stroke', light ? 'rgba(20,30,50,0.10)' : 'rgba(255,255,255,0.08)'),
+      txt: read('--txt', light ? '#141b2d' : '#eef3ff'),
+      muted: read('--muted', light ? '#52627a' : '#93a8c8'),
+      panel: read('--panel', light ? 'rgba(255,255,255,0.86)' : 'rgba(12,19,34,0.82)'),
+      line: read('--line', light ? 'rgba(25,45,85,0.18)' : 'rgba(140,175,230,0.26)'),
+      accent: read('--accent', light ? '#0c8fa1' : '#16b3c6'),
+      amber: read('--amber', light ? '#c97f00' : '#ffb020'),
+      pink: read('--accent2', light ? '#d61c6e' : '#ff2e88'),
+      ok: read('--ok', light ? '#4d8f00' : '#9ef01a')
+    };
+  }
+  function init(canvasEl) {
+    canvas = canvasEl;
+    ctx = canvas.getContext('2d');
+    refreshTheme(true);
+    resize();
+  }
+  function resize() {
+    if (!canvas || !ctx) return { w: 0, h: 0, dpr: 1 };
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.clientWidth || window.innerWidth;
+    h = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h, dpr };
+  }
+  function drawBackground(dynamoMode) {
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    grad.addColorStop(0, dynamoMode ? theme.gd : theme.g1);
+    grad.addColorStop(1, theme.g2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+  function drawPivot(cam) {
+    App.camera.projectPoint(cam.tx, cam.ty, cam.tz, cam, w, h, tmpTarget);
+    if (tmpTarget.sz <= 0.15) return;
+    const axisLen = 0.34;
+    const axes = [
+      { dx: axisLen, dy: 0, dz: 0, col: theme.isLight ? 'rgba(210,55,55,0.75)' : 'rgba(255,105,105,0.78)' },
+      { dx: 0, dy: axisLen, dz: 0, col: theme.isLight ? 'rgba(55,145,25,0.75)' : 'rgba(158,240,26,0.78)' },
+      { dx: 0, dy: 0, dz: axisLen, col: theme.isLight ? 'rgba(12,135,175,0.75)' : 'rgba(53,208,255,0.78)' }
+    ];
+    ctx.save();
+    ctx.lineWidth = 1.35;
+    for (let i = 0; i < axes.length; i++) {
+      const a = axes[i];
+      App.camera.projectPoint(cam.tx + a.dx, cam.ty + a.dy, cam.tz + a.dz, cam, w, h, tmpB);
+      if (tmpB.sz <= 0.15) continue;
+      ctx.strokeStyle = a.col;
+      ctx.beginPath();
+      ctx.moveTo(tmpTarget.sx, tmpTarget.sy);
+      ctx.lineTo(tmpB.sx, tmpB.sy);
+      ctx.stroke();
+    }
+    const r = 7;
+    ctx.strokeStyle = theme.isLight ? 'rgba(20,30,50,0.52)' : 'rgba(238,243,255,0.55)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(tmpTarget.sx, tmpTarget.sy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(tmpTarget.sx - r - 4, tmpTarget.sy); ctx.lineTo(tmpTarget.sx - r + 2, tmpTarget.sy);
+    ctx.moveTo(tmpTarget.sx + r - 2, tmpTarget.sy); ctx.lineTo(tmpTarget.sx + r + 4, tmpTarget.sy);
+    ctx.moveTo(tmpTarget.sx, tmpTarget.sy - r - 4); ctx.lineTo(tmpTarget.sx, tmpTarget.sy - r + 2);
+    ctx.moveTo(tmpTarget.sx, tmpTarget.sy + r - 2); ctx.lineTo(tmpTarget.sx, tmpTarget.sy + r + 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(tmpTarget.sx, tmpTarget.sy, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawDot(p, radius, fill, stroke, lineWidth = 2) {
+    if (!p || p.sz <= 0.15) return;
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  }
+  function drawSfiralMarker(p, label, fill, radius = 5.0) {
+    if (!p || p.sz <= 0.15) return;
+    drawDot(p, radius, fill, theme.isLight ? '#ffffff' : '#070b14', 1.5);
+    if (!label) return;
+    ctx.save();
+    ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = theme.isLight ? 'rgba(255,255,255,0.92)' : 'rgba(7,11,20,0.88)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(label, p.sx + 9, p.sy);
+    ctx.fillStyle = theme.txt;
+    ctx.fillText(label, p.sx + 9, p.sy);
+    ctx.restore();
+  }
+  function drawCurvatureLegend(geom) {
+    const fmtK = (v) => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v >= 0.01 ? v.toFixed(3) : v.toFixed(4);
+    const boxW = w < 640 ? 128 : 162, boxH = 44;
+    const x = w - boxW - (w < 640 ? 10 : 12);
+    const y = w < 640 ? 58 : 62;
+    ctx.save();
+    ctx.fillStyle = theme.panel;
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 10);
+    else ctx.rect(x, y, boxW, boxH);
+    ctx.fill();
+    ctx.stroke();
+    const pad = 10, barW = boxW - pad * 2, barX = x + pad, barY = y + 20, barH = 7;
+    const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    const stops = SF_CFG.CURVATURE_STOPS;
+    for (let i = 0; i < stops.length; i++) grad.addColorStop(stops[i].t, rgbStr(stops[i].rgb));
+    ctx.fillStyle = grad;
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillStyle = theme.txt;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Кривизна κ(t)', barX, y + 6);
+    ctx.font = '600 9.5px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = theme.muted;
+    ctx.fillText(fmtK(geom.minKappa || 0), barX, y + 30);
+    ctx.textAlign = 'right';
+    ctx.fillText(fmtK(geom.maxKappa || 0), barX + barW, y + 30);
+    ctx.restore();
+  }
+  function renderMobius(cam, showPivot) {
+    const mob = App.mobius;
+    if (!mob) return;
+    const particles = mob.getParticles();
+    if (!particles || particles.length === 0) return;
+    const quads = mob.getQuads();
+    const c1 = mob.state.c1;
+    const dynamoMode = mob.state.dynamoMode;
+    App.camera.projectList(particles, cam, w, h);
+    const drawList = [];
+    for (let k = 0; k < quads.length; k++) {
+      const q = quads[k];
+      if (q.grp === 1 && c1 > 0 && q.cutPos < c1) continue;
+      if ((q.grp === 2 || q.grp === 3) && mob.isC2Cut(q.grp, q.cutPos)) continue;
+      const pa = particles[q.a], pb = particles[q.b], pc = particles[q.c], pd = particles[q.d];
+      const z = (pa.sz + pb.sz + pc.sz + pd.sz) * 0.25;
+      if (z <= 0.15) continue;
+      drawList.push({ q, pa, pb, pc, pd, z });
+    }
+    drawList.sort((u, v) => v.z - u.z);
+    const baseShade = theme.isLight ? 0.52 : 0.34;
+    const diffShade = theme.isLight ? 0.48 : 0.66;
+    const bandColors = MOB_CFG.BAND_COLORS;
+    const dynPos = MOB_CFG.DYNAMO_COLORS.pos, dynNeg = MOB_CFG.DYNAMO_COLORS.neg;
+    ctx.strokeStyle = theme.stroke;
+    ctx.lineWidth = 0.6;
+    for (let k = 0; k < drawList.length; k++) {
+      const { q, pa, pb, pc, pd } = drawList[k];
+      const v1x = pb.x - pa.x, v1y = pb.y - pa.y, v1z = pb.z - pa.z;
+      const v2x = pd.x - pa.x, v2y = pd.y - pa.y, v2z = pd.z - pa.z;
+      let nx = v1y * v2z - v1z * v2y, ny = v1z * v2x - v1x * v2z, nz = v1x * v2y - v1y * v2x;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const shade = baseShade + diffShade * Math.abs(nx * LX + ny * LY + nz * LZ);
+      const col = dynamoMode ? (q.band < 2 ? dynPos : dynNeg) : bandColors[q.band];
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.lineTo(pc.sx, pc.sy);
+      ctx.lineTo(pd.sx, pd.sy);
+      ctx.closePath();
+      ctx.fillStyle = rgbStr(col, shade, 1);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (showPivot) drawPivot(cam);
+    const markers = mob.getMarkerPoints();
+    if (markers.c1) drawDot(markers.c1, 6, '#ffb020', '#ffffff', 2);
+    if (markers.c2) drawDot(markers.c2, 6, '#ff2e88', '#ffffff', 2);
+    if (markers.grabbed && markers.grabbed.sz > 0.15) {
+      ctx.beginPath();
+      ctx.arc(markers.grabbed.sx, markers.grabbed.sy, 8, 0, Math.PI * 2);
+      ctx.strokeStyle = '#9ef01a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+  }
+  function renderSfiral(cam, showPivot) {
+    const sf = App.sfiral;
+    if (!sf) return;
+    const geom = sf.getGeometry();
+    if (!geom || !geom.allPoints || geom.allPoints.length === 0) return;
+    App.camera.projectList(geom.allPoints, cam, w, h);
+    const pal = getActivePalette();
+    const baseShade = theme.isLight ? 0.56 : 0.36;
+    const diffShade = theme.isLight ? 0.44 : 0.64;
+    const isDirac = geom.key === 'dirac';
+    const isDuplex = geom.colorMode === 1;
+    const diracBack = SF_CFG.COLORS.diracBack;
+    const duplexRed = pal.duplexRed || [222, 34, 34];
+    const duplexBlue = pal.duplexBlue || [24, 114, 224];
+    const duplexEdge = pal.duplexEdge || [188, 198, 212];
+    const outerStroke = isDuplex ? rgbStr(duplexEdge, theme.isLight ? 0.75 : 0.92, 0.95)
+      : (theme.isLight ? 'rgba(18,28,48,0.42)' : 'rgba(235,244,255,0.34)');
+    const guideStroke = theme.isLight ? 'rgba(20,32,56,0.28)' : 'rgba(255,255,255,0.26)';
+    const cut1Stroke = theme.isLight ? '#d98200' : '#ffb020';
+    const cut2Stroke = theme.isLight ? '#d61c6e' : '#ff2e88';
+    const items = [];
+    const ribbons = geom.ribbons || [];
+    for (let rIdx = 0; rIdx < ribbons.length; rIdx++) {
+      const rb = ribbons[rIdx];
+      const pts = rb.pts, quads = rb.quads, edges = rb.edges;
+      for (let k = 0; k < quads.length; k++) {
+        const q = quads[k];
+        const pa = pts[q.a], pb = pts[q.b], pc = pts[q.c], pd = pts[q.d];
+        const z = (pa.sz + pb.sz + pc.sz + pd.sz) * 0.25;
+        if (z <= 0.15) continue;
+        const v1x = pb.x - pa.x, v1y = pb.y - pa.y, v1z = pb.z - pa.z;
+        const v2x = pd.x - pa.x, v2y = pd.y - pa.y, v2z = pd.z - pa.z;
+        let nx = v1y * v2z - v1z * v2y, ny = v1z * v2x - v1x * v2z, nz = v1x * v2y - v1y * v2x;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        const shade = baseShade + diffShade * Math.abs(nx * LX + ny * LY + nz * LZ);
+        const isFront = (nx * (cam.ex - pa.x) + ny * (cam.ey - pa.y) + nz * (cam.ez - pa.z)) >= 0;
+        let rgb;
+        if (geom.showCurvature) rgb = sampleCurvatureColor(q.kNorm);
+        else if (isDuplex) rgb = isFront ? duplexRed : duplexBlue;
+        else {
+          rgb = sampleSfiralZoneColor(q.s, pal);
+          if (isDirac && !isFront) rgb = lerpRgb(diracBack, rgb, 0.22);
+        }
+        if (!geom.showCurvature && !isDuplex && q.band >= 0) rgb = shadeCutBand(rgb, q.band, q.open);
+        items.push({ kind: 1, z, pa, pb, pc, pd, fill: rgbStr(rgb, shade, rb.alpha) });
+      }
+      for (let k = 0; k < edges.length; k++) {
+        const ed = edges[k];
+        const pa = pts[ed.a], pb = pts[ed.b];
+        const z = (pa.sz + pb.sz) * 0.5 - 0.008;
+        if (z <= 0.15) continue;
+        let stroke = outerStroke, lw = isDuplex ? 1.35 : 1.05;
+        if (ed.kind === 'cut1') { stroke = cut1Stroke; lw = 2.1; }
+        else if (ed.kind === 'cut2') { stroke = cut2Stroke; lw = 1.95; }
+        else if (ed.kind === 'guide') { stroke = guideStroke; lw = 0.85; }
+        items.push({ kind: 0, z, ax: pa.sx, ay: pa.sy, bx: pb.sx, by: pb.sy, stroke, lw });
+      }
+    }
+    items.sort((u, v) => v.z - u.z);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let k = 0; k < items.length; k++) {
+      const it = items[k];
+      if (it.kind === 1) {
+        ctx.beginPath();
+        ctx.moveTo(it.pa.sx, it.pa.sy);
+        ctx.lineTo(it.pb.sx, it.pb.sy);
+        ctx.lineTo(it.pc.sx, it.pc.sy);
+        ctx.lineTo(it.pd.sx, it.pd.sy);
+        ctx.closePath();
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+        ctx.strokeStyle = it.fill;
+        ctx.lineWidth = 0.55;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(it.ax, it.ay);
+        ctx.lineTo(it.bx, it.by);
+        ctx.strokeStyle = it.stroke;
+        ctx.lineWidth = it.lw;
+        ctx.stroke();
+      }
+    }
+    if (showPivot) drawPivot(cam);
+    const markers = geom.markers;
+    if (markers) {
+      if (markers.vMinus) drawSfiralMarker(markers.vMinus, 'V⁻', '#ffb020');
+      if (markers.sNodes) for (let i = 0; i < markers.sNodes.length; i++) {
+        const sn = markers.sNodes[i];
+        drawSfiralMarker(sn.p, sn.label, '#9ef01a', sn.label ? 5.0 : 3.8);
+      }
+      if (markers.vPlus) drawSfiralMarker(markers.vPlus, 'V⁺', '#16b3c6');
+      if (markers.cutC1) for (let i = 0; i < markers.cutC1.length; i++) drawDot(markers.cutC1[i], 6, '#ffb020', '#ffffff', 2);
+      if (markers.cutC2) for (let i = 0; i < markers.cutC2.length; i++) drawDot(markers.cutC2[i], 6, '#ff2e88', '#ffffff', 2);
+    }
+    if (geom.showCurvature) drawCurvatureLegend(geom);
+  }
+  function render(opts) {
+    if (!ctx || w <= 0 || h <= 0) return;
+    refreshTheme(false);
+    const activeModel = (opts && opts.activeModel) || 'mobius';
+    const showPivot = !opts || opts.showPivot !== false;
+    const isDynamo = activeModel === 'mobius' && App.mobius && App.mobius.state.dynamoMode;
+    drawBackground(isDynamo);
+    const cam = App.camera.getBasis();
+    if (activeModel === 'sfiral') renderSfiral(cam, showPivot);
+    else renderMobius(cam, showPivot);
+  }
+  App.renderer = { init, resize, getSize: () => ({ w, h, dpr }), invalidateTheme: () => refreshTheme(true), render };
+})();
+</script>
+
+<script>
+/* ============================== UI ============================== */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const els = {};
+  let callbacks = {};
+  let activeModel = 'mobius';
+  let currentToolMode = 'grab';
+  let isLight = false;
+  let draggingSfiralKey = null;
+  let sfiralRangeRefs = {};
+  let toastTimer = 0;
+  function byId(id) { return document.getElementById(id); }
+  function getModelsLib() {
+    if (App.modelsLib) return App.modelsLib;
+    if (window.ModelsLibrary) return window.ModelsLibrary;
+    if (window.App && window.App.modelsLib) return window.App.modelsLib;
+    return null;
+  }
+  function collectElements() {
+    els.modelTitle = byId('modelTitle'); els.presetLabel = byId('presetLabel');
+    els.themeBtn = byId('themeBtn'); els.infoBtn = byId('infoBtn'); els.bShot = byId('bShot');
+    els.dock = byId('dock'); els.collapseBtn = byId('collapseBtn');
+    els.tabMobius = byId('tabMobius'); els.tabSfiral = byId('tabSfiral');
+    els.mobiusControls = byId('mobiusControls'); els.sfiralControls = byId('sfiralControls');
+    els.mobiusPresetBtns = [byId('p1'), byId('p2'), byId('p3'), byId('p4')];
+    els.rC1 = byId('rC1'); els.vC1 = byId('vC1');
+    els.rC2 = byId('rC2'); els.vC2 = byId('vC2');
+    els.rStiff = byId('rStiff'); els.vStiff = byId('vStiff');
+    els.vCutMode = byId('vCutMode'); els.cmPaper = byId('cmPaper'); els.cmCloth = byId('cmCloth');
+    els.sfiralPresetBtns = [byId('sp1'), byId('sp2'), byId('sp3'), byId('sp4'), byId('sp5')];
+    els.libSelect = byId('libSelect'); els.libImportFile = byId('libImportFile');
+    els.libDelBtn = byId('libDelBtn'); els.vLibCount = byId('vLibCount');
+    els.sfiralSliders = byId('sfiralSliders');
+    els.bPlay = byId('bPlay'); els.bCurv = byId('bCurv'); els.bMix = byId('bMix');
+    els.chkPivot = byId('chkPivot'); els.statVal = byId('statVal');
+    els.mGrab = byId('mGrab'); els.mOrbit = byId('mOrbit');
+    els.bCenter = byId('bCenter'); els.bReset = byId('bReset');
+    els.infoModal = byId('infoModal'); els.closeInfo = byId('closeInfo');
+    els.cardTitle = byId('cardTitle'); els.cardText = byId('cardText'); els.cardSrc = byId('cardSrc');
+    els.toast = byId('toast');
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (els.toast) { els.toast.classList.remove('show'); els.toast.classList.add('hidden'); }
+  }
+  function showToast(msg, actionLabel, actionFn) {
+    if (!els.toast) return;
+    clearTimeout(toastTimer);
+    els.toast.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    els.toast.appendChild(span);
+    if (actionLabel && typeof actionFn === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', () => { hideToast(); actionFn(); });
+      els.toast.appendChild(btn);
+    }
+    els.toast.classList.remove('hidden');
+    void els.toast.offsetWidth;
+    els.toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, actionLabel ? 7000 : 4200);
+  }
+  function listLibraryModels(lib) {
+    if (!lib) return [];
+    if (typeof lib.getAll === 'function') return lib.getAll() || [];
+    if (typeof lib.list === 'function') return lib.list() || [];
+    if (Array.isArray(lib.models)) return lib.models;
+    return [];
+  }
+  function isCustomLibraryModel(lib, model) {
+    if (!model) return false;
+    if (lib && typeof lib.isCustom === 'function') return Boolean(lib.isCustom(model.id));
+    return Boolean(model.custom || model.isCustom || model.userDefined);
+  }
+  function refreshLibrarySelect(selectedId) {
+    const lib = getModelsLib();
+    const models = listLibraryModels(lib);
+    if (els.vLibCount) els.vLibCount.textContent = models.length ? `${models.length} шт.` : '0';
+    if (!els.libSelect) return;
+    const currentVal = selectedId != null ? String(selectedId) : String(els.libSelect.value || '');
+    els.libSelect.innerHTML = '';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = '— Стандартные пресеты (1–5) —';
+    els.libSelect.appendChild(defOpt);
+    for (let i = 0; i < models.length; i++) {
+      const m = models[i];
+      if (!m || m.id == null) continue;
+      const opt = document.createElement('option');
+      opt.value = String(m.id);
+      opt.textContent = (m.name || m.title || m.id) + (isCustomLibraryModel(lib, m) ? ' [польз.]' : '');
+      els.libSelect.appendChild(opt);
+    }
+    els.libSelect.value = models.some((m) => String(m.id) === currentVal) ? currentVal : '';
+    syncLibraryDeleteButton();
+  }
+  function syncLibraryDeleteButton() {
+    if (!els.libDelBtn) return;
+    const lib = getModelsLib();
+    const id = els.libSelect ? els.libSelect.value : '';
+    if (!lib || !id) { els.libDelBtn.classList.add('hidden'); return; }
+    const found = listLibraryModels(lib).find((m) => String(m.id) === String(id));
+    els.libDelBtn.classList.toggle('hidden', !isCustomLibraryModel(lib, found));
+  }
+  function applyLibrarySelection(id) {
+    const cleanId = id ? String(id) : '';
+    const lib = getModelsLib();
+    if (!cleanId) {
+      syncLibraryDeleteButton();
+      if (callbacks.onLibraryModelChange) callbacks.onLibraryModelChange('');
+      else if (App.sfiral) {
+        const presetId = App.sfiral.state ? App.sfiral.state.presetId || 1 : 1;
+        if (typeof App.sfiral.clearLibraryModel === 'function') App.sfiral.clearLibraryModel();
+        updateSfiralCard(presetId);
+        updateStatus();
+      }
+      return;
+    }
+    const model = listLibraryModels(lib).find((m) => String(m.id) === cleanId);
+    if (callbacks.onLibraryModelChange) callbacks.onLibraryModelChange(cleanId, model);
+    else if (App.sfiral) {
+      if (typeof App.sfiral.loadLibraryModel === 'function') App.sfiral.loadLibraryModel(cleanId);
+      for (let i = 0; i < els.sfiralPresetBtns.length; i++)
+        if (els.sfiralPresetBtns[i]) els.sfiralPresetBtns[i].classList.remove('preset-active');
+      if (model) updateCardContent(model.short || model.name || 'Библиотека', model.title || model.name || cleanId,
+        model.description || model.text || 'Модель из библиотеки Desmos / .txt.', model.src || 'models_library.js');
+      updateStatus();
+    }
+    syncLibraryDeleteButton();
+  }
+  function importTxtModel(file) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { showToast('Файл слишком большой (до 8 МБ)'); return; }
+    const reader = new FileReader();
+    reader.onerror = () => showToast('Не удалось прочитать файл');
+    reader.onload = () => {
+      const content = String(reader.result || '');
+      const fileName = file.name || 'model.txt';
+      if (callbacks.onLibraryImport) { callbacks.onLibraryImport(content, fileName); return; }
+      const lib = getModelsLib();
+      if (!lib || typeof lib.importTxt !== 'function') { showToast('Библиотека моделей недоступна'); return; }
+      const imported = lib.importTxt(content, fileName);
+      if (!imported || imported.error) { showToast((imported && imported.error) || 'Импорт не удался'); return; }
+      refreshLibrarySelect(String(imported.id));
+      applyLibrarySelection(String(imported.id));
+      showToast(`Импортировано: ${imported.name}`);
+    };
+    reader.readAsText(file);
+  }
+  function deleteSelectedLibraryModel() {
+    const lib = getModelsLib();
+    const id = els.libSelect ? els.libSelect.value : '';
+    if (!lib || !id) return;
+    const model = typeof lib.getById === 'function' ? lib.getById(id) : null;
+    let removed = false;
+    if (typeof lib.removeCustom === 'function') removed = lib.removeCustom(id);
+    else if (typeof lib.deleteModel === 'function') removed = lib.deleteModel(id);
+    else if (typeof lib.remove === 'function') removed = lib.remove(id);
+    if (!removed) { showToast('Эту модель нельзя удалить'); return; }
+    refreshLibrarySelect('');
+    applyLibrarySelection('');
+    if (model && typeof lib.restoreCustom === 'function') {
+      showToast(`Удалено: ${model.name || id}`, 'Вернуть', () => {
+        if (lib.restoreCustom(model)) {
+          refreshLibrarySelect(String(model.id));
+          applyLibrarySelection(String(model.id));
+        }
+      });
+    } else showToast('Модель удалена');
+  }
+  function syncSfiralPresetLabels() {
+    const presets = App.CONFIG.SFIRAL_PRESETS;
+    for (let i = 0; i < els.sfiralPresetBtns.length; i++) {
+      const btn = els.sfiralPresetBtns[i], p = presets[i + 1];
+      if (!btn || !p) continue;
+      if (p.btnLabel) btn.textContent = p.btnLabel;
+      btn.title = p.short || '';
+    }
+  }
+  function syncMobiusStiffBounds() {
+    if (!els.rStiff || !App.CONFIG || !App.CONFIG.MOBIUS) return;
+    const cfg = App.CONFIG.MOBIUS;
+    if (cfg.MIN_STIFF != null) els.rStiff.min = String(cfg.MIN_STIFF);
+    if (cfg.MAX_STIFF != null) els.rStiff.max = String(cfg.MAX_STIFF);
+  }
+  function syncMobiusCutMode() {
+    const defaultMode = (App.CONFIG && App.CONFIG.MOBIUS && App.CONFIG.MOBIUS.DEFAULT_CUT_MODE === 'cloth') ? 'cloth' : 'paper';
+    const mode = (App.mobius && App.mobius.state && App.mobius.state.cutMode) ? App.mobius.state.cutMode : defaultMode;
+    const isPaper = mode !== 'cloth';
+    if (els.vCutMode) els.vCutMode.textContent = isPaper ? 'Бумага' : 'Ткань';
+    if (els.cmPaper) { els.cmPaper.classList.toggle('tab-active', isPaper); els.cmPaper.setAttribute('aria-pressed', String(isPaper)); }
+    if (els.cmCloth) { els.cmCloth.classList.toggle('tab-active', !isPaper); els.cmCloth.setAttribute('aria-pressed', String(!isPaper)); }
+  }
+  function setTheme(light) {
+    isLight = Boolean(light);
+    document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+    if (els.themeBtn) els.themeBtn.textContent = isLight ? '☾ Тёмная' : '☀ Светлая';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f6fb' : '#070b14');
+    if (App.renderer) App.renderer.invalidateTheme();
+    if (callbacks.onThemeChange) callbacks.onThemeChange(isLight);
+  }
+  function updateStatus(explicitText) {
+    if (!els.statVal) return;
+    if (typeof explicitText === 'string') { els.statVal.textContent = explicitText; return; }
+    if (activeModel === 'sfiral' && App.sfiral) els.statVal.textContent = App.sfiral.getStatusText();
+    else if (App.mobius) els.statVal.textContent = App.mobius.getStatusText();
+  }
+  function updateCardContent(shortLabel, title, text, src) {
+    if (els.presetLabel) els.presetLabel.textContent = shortLabel;
+    if (els.cardTitle) els.cardTitle.textContent = title;
+    if (els.cardText) els.cardText.textContent = text;
+    if (els.cardSrc) els.cardSrc.textContent = src;
+  }
+  function updateMobiusCard(num) {
+    const presets = App.CONFIG.MOBIUS_PRESETS;
+    const id = presets[num] ? Number(num) : 1;
+    const p = presets[id];
+    updateCardContent(p.short, p.title, p.text, p.src);
+    for (let i = 0; i < els.mobiusPresetBtns.length; i++)
+      if (els.mobiusPresetBtns[i]) els.mobiusPresetBtns[i].classList.toggle('preset-active', i + 1 === id);
+  }
+  function syncMobiusControls() {
+    if (!App.mobius) return;
+    const st = App.mobius.state;
+    if (els.rC1) els.rC1.value = st.c1;
+    if (els.vC1) els.vC1.textContent = Math.round(st.c1 * 100) + '%';
+    if (els.rC2) els.rC2.value = st.c2;
+    if (els.vC2) els.vC2.textContent = Math.round(st.c2 * 100) + '%';
+    if (els.rStiff) els.rStiff.value = st.paperStiff;
+    if (els.vStiff) els.vStiff.textContent = Math.round(st.paperStiff * 100) + '%';
+    syncMobiusCutMode();
+    updateStatus();
+  }
+  function updateSfiralCard(num) {
+    const presets = App.CONFIG.SFIRAL_PRESETS;
+    const id = presets[num] ? Number(num) : 1;
+    const p = presets[id];
+    updateCardContent(p.short, p.title, p.text, p.src);
+    for (let i = 0; i < els.sfiralPresetBtns.length; i++)
+      if (els.sfiralPresetBtns[i]) els.sfiralPresetBtns[i].classList.toggle('preset-active', i + 1 === id);
+    if (els.libSelect) { els.libSelect.value = ''; syncLibraryDeleteButton(); }
+  }
+  function isZoneDisabled(ctrl, params) {
+    if (!(params.twistZone != null && Number(params.twistZone) === 2)) return false;
+    return Boolean(ctrl.zoneLocalOnly) || ctrl.key === 'twistProfile' || ctrl.key === 'twistWidth';
+  }
+  function buildColorRow(colorMode) {
+    const row = document.createElement('div');
+    row.className = 'color-row';
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = 'Цвета';
+    row.appendChild(labelSpan);
+    const group = document.createElement('div');
+    group.className = 'color-group';
+    const hexMap = App.sfiral.getColorsHex ? App.sfiral.getColorsHex() : {};
+    const specs = Number(colorMode) === 1
+      ? [{ key: 'duplexRed', title: 'Сторона A', label: 'A' }, { key: 'duplexBlue', title: 'Сторона B', label: 'B' }, { key: 'duplexEdge', title: 'Кромка', label: 'К' }]
+      : [{ key: 'leftCoil', title: 'Виток V⁻', label: 'V⁻' }, { key: 'sZone', title: 'Зона S', label: 'S' }, { key: 'rightCoil', title: 'Виток V⁺', label: 'V⁺' }];
+    for (let j = 0; j < specs.length; j++) {
+      const sp = specs[j];
+      const chip = document.createElement('label');
+      chip.className = 'color-chip';
+      chip.title = sp.title;
+      const txt = document.createElement('span');
+      txt.textContent = sp.label;
+      const inp = document.createElement('input');
+      inp.type = 'color';
+      inp.value = hexMap[sp.key] || '#ffffff';
+      inp.addEventListener('input', () => { if (App.sfiral.setColor) App.sfiral.setColor(sp.key, inp.value); });
+      chip.appendChild(txt);
+      chip.appendChild(inp);
+      group.appendChild(chip);
+    }
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'color-reset';
+    resetBtn.textContent = '↺';
+    resetBtn.title = 'Вернуть стандартные цвета';
+    resetBtn.addEventListener('click', () => {
+      if (App.sfiral.resetColors) App.sfiral.resetColors();
+      const prevScroll = els.sfiralSliders ? els.sfiralSliders.scrollTop : 0;
+      renderSfiralControls(App.sfiral.state.presetId);
+      if (els.sfiralSliders) els.sfiralSliders.scrollTop = prevScroll;
+    });
+    group.appendChild(resetBtn);
+    row.appendChild(group);
+    return row;
+  }
+  function renderSfiralControls(num) {
+    if (!els.sfiralSliders || !App.sfiral) return;
+    const presets = App.CONFIG.SFIRAL_PRESETS;
+    const st = App.sfiral.state;
+    const libId = st.libraryId;
+    const id = presets[num] ? Number(num) : st.presetId;
+    const preset = presets[id];
+    const params = st.params;
+    const controls = libId
+      ? (App.CONFIG.SFIRAL_LIBRARY_CONTROLS || (preset && preset.controls) || [])
+      : ((preset && preset.controls) || []);
+    if (libId) for (let i = 0; i < els.sfiralPresetBtns.length; i++)
+      if (els.sfiralPresetBtns[i]) els.sfiralPresetBtns[i].classList.remove('preset-active');
+    els.sfiralSliders.innerHTML = '';
+    sfiralRangeRefs = {};
+    draggingSfiralKey = null;
+    if (!controls.length) return;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < controls.length; i++) {
+      const ctrl = controls[i];
+      const val = params[ctrl.key];
+      if (ctrl.type === 'colors') {
+        frag.appendChild(buildColorRow(params.colorMode));
+      } else if (ctrl.type === 'range') {
+        const zoneDisabled = isZoneDisabled(ctrl, params);
+        const row = document.createElement('div');
+        row.className = 'slider-row';
+        if (zoneDisabled) { row.classList.add('is-disabled'); row.title = 'Не действует в режиме «Вся модель»'; }
+        else if (ctrl.title) row.title = ctrl.title;
+        const labelSpan = document.createElement('span');
+        if (ctrl.color) {
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          dot.style.background = ctrl.color;
+          labelSpan.appendChild(dot);
+        }
+        labelSpan.appendChild(document.createTextNode(ctrl.label));
+        const valSpan = document.createElement('span');
+        valSpan.className = 'val';
+        valSpan.textContent = ctrl.fmt ? ctrl.fmt(val) : String(val);
+        row.appendChild(labelSpan);
+        row.appendChild(valSpan);
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = String(ctrl.min);
+        input.max = String(ctrl.max);
+        input.step = String(ctrl.step);
+        input.value = String(val);
+        input.setAttribute('aria-label', ctrl.label);
+        if (zoneDisabled) input.disabled = true;
+        const releaseDrag = () => { if (draggingSfiralKey === ctrl.key) draggingSfiralKey = null; };
+        input.addEventListener('pointerdown', () => { draggingSfiralKey = ctrl.key; });
+        input.addEventListener('pointerup', releaseDrag);
+        input.addEventListener('pointercancel', releaseDrag);
+        input.addEventListener('change', releaseDrag);
+        input.addEventListener('blur', releaseDrag);
+        input.addEventListener('input', () => {
+          const v = parseFloat(input.value);
+          valSpan.textContent = ctrl.fmt ? ctrl.fmt(v) : String(v);
+          App.sfiral.setParam(ctrl.key, v);
+          updateStatus();
+          if (callbacks.onSfiralParamChange) callbacks.onSfiralParamChange(ctrl.key, v);
+        });
+        frag.appendChild(row);
+        frag.appendChild(input);
+        sfiralRangeRefs[ctrl.key] = { input, valEl: valSpan, fmt: ctrl.fmt || ((v) => String(v)) };
+      } else if (ctrl.type === 'seg') {
+        const zoneDisabled = isZoneDisabled(ctrl, params);
+        const row = document.createElement('div');
+        row.className = 'seg-row';
+        if (zoneDisabled) { row.classList.add('is-disabled'); row.title = 'Не действует в режиме «Вся модель»'; }
+        else if (ctrl.title) row.title = ctrl.title;
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = ctrl.label;
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'seg-btns';
+        const btnList = [];
+        for (let j = 0; j < ctrl.options.length; j++) {
+          const opt = ctrl.options[j];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = opt.label;
+          const straightDisabled = Boolean(opt.straightOnly) && Number(params.diracBase) !== 2;
+          const isDisabled = zoneDisabled || straightDisabled;
+          if (isDisabled) {
+            btn.disabled = true;
+            btn.title = straightDisabled ? 'Доступно только для «Прямой Дирак»' : 'Не действует в режиме «Вся модель»';
+          } else if (opt.title) btn.title = opt.title;
+          if (Number(val) === Number(opt.value)) btn.classList.add('on');
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            for (let k = 0; k < btnList.length; k++)
+              btnList[k].el.classList.toggle('on', Number(btnList[k].value) === Number(opt.value));
+            App.sfiral.setParam(ctrl.key, opt.value);
+            if (ctrl.key === 'colorMode' || ctrl.key === 'diracBase' || ctrl.key === 'twistZone') {
+              const prevScroll = els.sfiralSliders.scrollTop;
+              renderSfiralControls(id);
+              els.sfiralSliders.scrollTop = prevScroll;
+            } else updateStatus();
+            if (callbacks.onSfiralParamChange) callbacks.onSfiralParamChange(ctrl.key, opt.value);
+          });
+          btnGroup.appendChild(btn);
+          btnList.push({ el: btn, value: opt.value });
+        }
+        row.appendChild(labelSpan);
+        row.appendChild(btnGroup);
+        frag.appendChild(row);
+      }
+    }
+    els.sfiralSliders.appendChild(frag);
+    updateStatus();
+  }
+  function syncSfiralDynamicParam(key, value) {
+    const ref = sfiralRangeRefs[key];
+    if (!ref || draggingSfiralKey === key) return;
+    ref.input.value = String(value);
+    ref.valEl.textContent = ref.fmt(value);
+  }
+  function syncPlayButton() {
+    if (!els.bPlay || !App.sfiral) return;
+    const playing = App.sfiral.state.playing;
+    els.bPlay.classList.toggle('on', playing);
+    els.bPlay.textContent = playing ? '⏸ Пауза' : '▶ Анимация';
+  }
+  function syncCurvatureButton() {
+    if (!els.bCurv || !App.sfiral) return;
+    els.bCurv.classList.toggle('on', App.sfiral.state.showCurvature);
+  }
+  function syncToolButtons() {
+    const isSfiral = activeModel === 'sfiral';
+    if (els.mGrab) { els.mGrab.disabled = isSfiral; els.mGrab.classList.toggle('on', !isSfiral && currentToolMode === 'grab'); }
+    if (els.mOrbit) els.mOrbit.classList.toggle('on', isSfiral || currentToolMode === 'orbit');
+  }
+  function setToolMode(mode) {
+    currentToolMode = mode === 'orbit' ? 'orbit' : 'grab';
+    syncToolButtons();
+  }
+  function setActiveModel(model) {
+    activeModel = model === 'sfiral' ? 'sfiral' : 'mobius';
+    const isSfiral = activeModel === 'sfiral';
+    if (els.tabMobius) { els.tabMobius.classList.toggle('tab-active', !isSfiral); els.tabMobius.setAttribute('aria-selected', String(!isSfiral)); }
+    if (els.tabSfiral) { els.tabSfiral.classList.toggle('tab-active', isSfiral); els.tabSfiral.setAttribute('aria-selected', String(isSfiral)); }
+    if (els.mobiusControls) els.mobiusControls.classList.toggle('hidden', isSfiral);
+    if (els.sfiralControls) els.sfiralControls.classList.toggle('hidden', !isSfiral);
+    if (els.modelTitle) els.modelTitle.textContent = isSfiral ? 'Сфиральная топология' : 'Мёбиусная топология';
+    if (isSfiral && App.sfiral) {
+      const libId = App.sfiral.state ? App.sfiral.state.libraryId : '';
+      if (libId) { refreshLibrarySelect(libId); applyLibrarySelection(libId); }
+      else updateSfiralCard(App.sfiral.state.presetId);
+      syncPlayButton();
+      syncCurvatureButton();
+    } else if (App.mobius) {
+      updateMobiusCard(App.mobius.state.presetId);
+      syncMobiusControls();
+    }
+    syncToolButtons();
+    updateStatus();
+  }
+  function selectMobiusCutMode(mode) {
+    if (App.mobius && App.mobius.setCutMode) App.mobius.setCutMode(mode);
+    syncMobiusCutMode();
+    updateStatus();
+    if (callbacks.onMobiusCutModeChange) callbacks.onMobiusCutModeChange(mode);
+  }
+  function openInfo() {
+    if (!els.infoModal) return;
+    els.infoModal.classList.remove('hidden');
+    if (els.closeInfo) els.closeInfo.focus();
+  }
+  function closeInfo() {
+    if (!els.infoModal) return;
+    els.infoModal.classList.add('hidden');
+    if (els.infoBtn) els.infoBtn.focus();
+  }
+  function bindEvents() {
+    if (els.themeBtn) els.themeBtn.addEventListener('click', () => setTheme(!isLight));
+    if (els.bShot) els.bShot.addEventListener('click', () => { if (callbacks.onSnapshot) callbacks.onSnapshot(); });
+    if (els.collapseBtn && els.dock) els.collapseBtn.addEventListener('click', () => {
+      const collapsed = els.dock.classList.toggle('collapsed');
+      els.collapseBtn.textContent = collapsed ? 'Открыть' : 'Свернуть';
+    });
+    if (els.infoBtn) els.infoBtn.addEventListener('click', openInfo);
+    if (els.closeInfo) els.closeInfo.addEventListener('click', closeInfo);
+    if (els.infoModal) {
+      els.infoModal.addEventListener('click', (e) => { if (e.target === els.infoModal) closeInfo(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.infoModal.classList.contains('hidden')) closeInfo();
+      });
+    }
+    if (els.tabMobius) els.tabMobius.addEventListener('click', () => {
+      if (callbacks.onSelectModel) callbacks.onSelectModel('mobius'); else setActiveModel('mobius');
+    });
+    if (els.tabSfiral) els.tabSfiral.addEventListener('click', () => {
+      if (callbacks.onSelectModel) callbacks.onSelectModel('sfiral'); else setActiveModel('sfiral');
+    });
+    for (let i = 0; i < els.mobiusPresetBtns.length; i++) {
+      const btn = els.mobiusPresetBtns[i], num = i + 1;
+      if (!btn) continue;
+      btn.addEventListener('click', () => {
+        if (callbacks.onMobiusPreset) callbacks.onMobiusPreset(num);
+        else if (App.mobius) { App.mobius.applyPreset(num); syncMobiusControls(); updateMobiusCard(num); }
+      });
+    }
+    if (els.rC1) els.rC1.addEventListener('input', () => {
+      const val = parseFloat(els.rC1.value);
+      if (els.vC1) els.vC1.textContent = Math.round(val * 100) + '%';
+      if (App.mobius) App.mobius.setC1(val);
+      updateStatus();
+    });
+    if (els.rC2) els.rC2.addEventListener('input', () => {
+      const val = parseFloat(els.rC2.value);
+      if (els.vC2) els.vC2.textContent = Math.round(val * 100) + '%';
+      if (App.mobius) App.mobius.setC2(val);
+      updateStatus();
+    });
+    if (els.rStiff) els.rStiff.addEventListener('input', () => {
+      const val = parseFloat(els.rStiff.value);
+      if (els.vStiff) els.vStiff.textContent = Math.round(val * 100) + '%';
+      if (App.mobius) App.mobius.setStiff(val);
+    });
+    if (els.cmPaper) els.cmPaper.addEventListener('click', () => selectMobiusCutMode('paper'));
+    if (els.cmCloth) els.cmCloth.addEventListener('click', () => selectMobiusCutMode('cloth'));
+    for (let i = 0; i < els.sfiralPresetBtns.length; i++) {
+      const btn = els.sfiralPresetBtns[i], num = i + 1;
+      if (!btn) continue;
+      btn.addEventListener('click', () => {
+        if (els.libSelect) { els.libSelect.value = ''; syncLibraryDeleteButton(); }
+        if (callbacks.onSfiralPreset) callbacks.onSfiralPreset(num);
+        else if (App.sfiral) { App.sfiral.applyPreset(num); renderSfiralControls(num); updateSfiralCard(num); }
+      });
+    }
+    if (els.libSelect) els.libSelect.addEventListener('change', () => applyLibrarySelection(els.libSelect.value));
+    if (els.libImportFile) els.libImportFile.addEventListener('change', () => {
+      const file = els.libImportFile.files && els.libImportFile.files[0];
+      if (file) importTxtModel(file);
+      els.libImportFile.value = '';
+    });
+    if (els.libDelBtn) els.libDelBtn.addEventListener('click', deleteSelectedLibraryModel);
+    if (els.bPlay) els.bPlay.addEventListener('click', () => {
+      if (!App.sfiral) return;
+      App.sfiral.togglePlay();
+      syncPlayButton();
+    });
+    if (els.bCurv) els.bCurv.addEventListener('click', () => {
+      if (!App.sfiral) return;
+      App.sfiral.toggleCurvature();
+      syncCurvatureButton();
+      updateStatus();
+    });
+    if (els.bMix) els.bMix.addEventListener('click', () => { if (callbacks.onRandomize) callbacks.onRandomize(); });
+    if (els.chkPivot) els.chkPivot.addEventListener('change', () => {
+      if (callbacks.onTogglePivot) callbacks.onTogglePivot(els.chkPivot.checked);
+    });
+    if (els.mGrab) els.mGrab.addEventListener('click', () => {
+      if (activeModel === 'sfiral') return;
+      if (callbacks.onSetMode) callbacks.onSetMode('grab'); else setToolMode('grab');
+    });
+    if (els.mOrbit) els.mOrbit.addEventListener('click', () => {
+      if (callbacks.onSetMode) callbacks.onSetMode('orbit'); else setToolMode('orbit');
+    });
+    if (els.bCenter) els.bCenter.addEventListener('click', () => { if (callbacks.onCenter) callbacks.onCenter(); });
+    if (els.bReset) els.bReset.addEventListener('click', () => { if (callbacks.onReset) callbacks.onReset(); });
+  }
+  function init(opts = {}) {
+    callbacks = opts || {};
+    collectElements();
+    syncSfiralPresetLabels();
+    syncMobiusStiffBounds();
+    syncMobiusCutMode();
+    refreshLibrarySelect('');
+    isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    bindEvents();
+  }
+  App.ui = { init, setTheme, setActiveModel, setToolMode, updateMobiusCard, syncMobiusControls, syncMobiusCutMode,
+    updateSfiralCard, updateCardContent, renderSfiralControls, syncSfiralDynamicParam, syncPlayButton,
+    syncCurvatureButton, updateStatus, refreshLibrarySelect, showToast,
+    getShowPivot: () => (els.chkPivot ? els.chkPivot.checked : true) };
+})();
+</script>
+
+<script>
+/* ============================= MAIN ============================= */
+(() => {
+  const App = window.SfiralApp = window.SfiralApp || {};
+  const canvas = document.getElementById('c');
+  if (!canvas) return;
+  let activeModel = 'mobius';
+  let toolMode = 'grab';
+  let draggingOrbit = false;
+  let draggingPan = false;
+  let lastX = 0, lastY = 0;
+  const activePointers = new Map();
+  let prevPinchDist = 0, prevPinchMidX = 0, prevPinchMidY = 0;
+  let lastFrameTime = performance.now();
+  const STATIC_CAMERA_KEYS = new Set([
+    'c1', 'c2', 'cutGap', 'Rb', 'omega0Mul', 'diracTurns', 'diracPhase',
+    'colorMode', 'sFlip', 'sFlipAlt', 'diracRigidity', 'twistMode',
+    'meshDensity', 'twistProfile', 'twistWidth'
+  ]);
+  function getModelsLib() {
+    if (App.modelsLib) return App.modelsLib;
+    if (window.ModelsLibrary) return window.ModelsLibrary;
+    if (window.App && window.App.modelsLib) return window.App.modelsLib;
+    return null;
+  }
+  function getActiveBounds() {
+    if (activeModel === 'sfiral' && App.sfiral) return App.sfiral.getBounds();
+    return App.mobius ? App.mobius.getBounds() : null;
+  }
+  function centerCamera(instant = false, refit = true) {
+    const bounds = getActiveBounds();
+    if (!bounds || !App.camera) return;
+    App.camera.setTargetFromBounds(bounds, instant);
+    if (refit) App.camera.fitRadius(bounds.radius, instant);
+  }
+  function resetCameraToActive(instant = false) {
+    if (App.camera) App.camera.reset(getActiveBounds(), instant);
+  }
+  function selectModel(model) {
+    const next = model === 'sfiral' ? 'sfiral' : 'mobius';
+    if (activeModel === next) return;
+    activeModel = next;
+    draggingOrbit = false;
+    draggingPan = false;
+    App.mobius.releaseGrab();
+    App.ui.setActiveModel(activeModel);
+    if (activeModel === 'sfiral') {
+      if (!App.sfiral.state.libraryId) {
+        App.ui.renderSfiralControls(App.sfiral.state.presetId);
+        App.ui.updateSfiralCard(App.sfiral.state.presetId);
+      }
+      App.ui.syncPlayButton();
+      App.ui.syncCurvatureButton();
+    } else {
+      App.ui.syncMobiusControls();
+      App.ui.updateMobiusCard(App.mobius.state.presetId);
+    }
+    centerCamera(false, true);
+  }
+  function selectMobiusPreset(num) {
+    App.mobius.applyPreset(num);
+    App.ui.syncMobiusControls();
+    App.ui.updateMobiusCard(num);
+    centerCamera(false, true);
+  }
+  function selectSfiralPreset(num) {
+    App.sfiral.applyPreset(num);
+    App.ui.renderSfiralControls(num);
+    App.ui.updateSfiralCard(num);
+    App.ui.syncPlayButton();
+    App.ui.syncCurvatureButton();
+    centerCamera(false, true);
+  }
+  function selectLibraryModel(id, model) {
+    if (!App.sfiral) return;
+    const cleanId = id ? String(id) : '';
+    if (!cleanId) {
+      const presetId = (App.sfiral.state && App.sfiral.state.presetId) || 1;
+      App.sfiral.applyPreset(presetId);
+      App.ui.renderSfiralControls(presetId);
+      App.ui.updateSfiralCard(presetId);
+      App.ui.syncPlayButton();
+      App.ui.syncCurvatureButton();
+      App.ui.updateStatus();
+      centerCamera(false, true);
+      return;
+    }
+    if (App.sfiral.state.libraryId !== cleanId) App.sfiral.loadLibraryModel(cleanId);
+    App.ui.refreshLibrarySelect(cleanId);
+    App.ui.renderSfiralControls(App.sfiral.state.presetId);
+    App.ui.syncPlayButton();
+    App.ui.syncCurvatureButton();
+    const lib = getModelsLib();
+    const list = lib && typeof lib.getAll === 'function' ? lib.getAll() : [];
+    const found = model || list.find((m) => String(m.id) === cleanId);
+    if (found) App.ui.updateCardContent(
+      found.short || found.name || 'Библиотека',
+      found.title || found.name || cleanId,
+      found.description || found.text || 'Модель из библиотеки Desmos / .txt.',
+      found.src || 'models_library.js'
+    );
+    App.ui.updateStatus();
+    centerCamera(false, true);
+  }
+  function importLibraryTxt(content, fileName) {
+    const lib = getModelsLib();
+    if (!lib || typeof lib.importTxt !== 'function') { App.ui.showToast('Библиотека моделей недоступна'); return; }
+    const imported = lib.importTxt(content, fileName);
+    if (!imported || imported.error) { App.ui.showToast((imported && imported.error) || 'Не удалось импортировать файл'); return; }
+    const id = String(imported.id);
+    App.ui.refreshLibrarySelect(id);
+    selectLibraryModel(id, imported);
+    const n = imported.pointCount || (imported.links && imported.links[0] && imported.links[0].points.length) || 0;
+    App.ui.showToast(`Импортировано: ${imported.name} · ${n} точек`);
+  }
+  function randomizeSfiral() {
+    if (!App.sfiral || activeModel !== 'sfiral') return;
+    const st = App.sfiral.state;
+    const ctrls = st.libraryId
+      ? (App.CONFIG.SFIRAL_LIBRARY_CONTROLS || [])
+      : ((App.CONFIG.SFIRAL_PRESETS[st.presetId] || {}).controls || []);
+    const skip = new Set(['c1', 'c2', 'cutGap', 'meshDensity', 'diracBase', 'diracRigidity', 'diracPhase', 'R0', 'lambda']);
+    let changed = 0;
+    for (const c of ctrls) {
+      if (skip.has(c.key) || c.type === 'colors') continue;
+      if (c.type === 'range') {
+        const v = c.min + Math.random() * (c.max - c.min);
+        const snapped = Math.round(v / c.step) * c.step;
+        App.sfiral.setParam(c.key, Math.min(c.max, Math.max(c.min, snapped)));
+        changed++;
+      } else if (c.type === 'seg' && Array.isArray(c.options)) {
+        const opts = c.options.filter((o) => !o.straightOnly || Number(st.params.diracBase) === 2);
+        const o = opts[Math.floor(Math.random() * opts.length)];
+        if (o) { App.sfiral.setParam(c.key, o.value); changed++; }
+      }
+    }
+    App.ui.renderSfiralControls(st.presetId);
+    App.ui.syncPlayButton();
+    App.ui.syncCurvatureButton();
+    App.ui.updateStatus();
+    centerCamera(false, true);
+    App.ui.showToast(changed ? 'Случайная конфигурация применена' : 'Нет доступных параметров');
+  }
+  function snapshotPNG() {
+    if (!App.renderer) return;
+    App.renderer.render({ activeModel, showPivot: App.ui.getShowPivot() });
+    try {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const a = document.createElement('a');
+      a.download = `sfiralium_${activeModel}_${stamp}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      App.ui.showToast('Снимок сохранён (PNG)');
+    } catch (_) {
+      App.ui.showToast('Не удалось сохранить снимок');
+    }
+  }
+  function resetActive() {
+    draggingOrbit = false;
+    draggingPan = false;
+    App.mobius.releaseGrab();
+    if (activeModel === 'sfiral') {
+      App.sfiral.setPlaying(false);
+      const libId = App.sfiral.state.libraryId;
+      if (libId) {
+        App.sfiral.loadLibraryModel(libId);
+        App.ui.refreshLibrarySelect(libId);
+        App.ui.renderSfiralControls(App.sfiral.state.presetId);
+      } else {
+        App.sfiral.applyPreset(App.sfiral.state.presetId);
+        App.ui.renderSfiralControls(App.sfiral.state.presetId);
+        App.ui.updateSfiralCard(App.sfiral.state.presetId);
+      }
+      App.ui.syncPlayButton();
+      App.ui.syncCurvatureButton();
+    } else {
+      App.mobius.setStiff(App.CONFIG.MOBIUS.DEFAULT_STIFF);
+      App.mobius.applyPreset(App.mobius.state.presetId);
+      App.ui.syncMobiusControls();
+      App.ui.updateMobiusCard(App.mobius.state.presetId);
+    }
+    resetCameraToActive(false);
+  }
+  function pointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+  function getPinchMetrics() {
+    const iter = activePointers.values();
+    const a = iter.next().value, b = iter.next().value;
+    return { dist: Math.hypot(b.x - a.x, b.y - a.y), midX: (a.x + b.x) * 0.5, midY: (a.y + b.y) * 0.5 };
+  }
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const pos = pointerPos(e);
+    activePointers.set(e.pointerId, pos);
+    if (activePointers.size === 2) {
+      App.mobius.releaseGrab();
+      draggingOrbit = false;
+      draggingPan = false;
+      const m = getPinchMetrics();
+      prevPinchDist = m.dist;
+      prevPinchMidX = m.midX;
+      prevPinchMidY = m.midY;
+      return;
+    }
+    if (activePointers.size > 2) return;
+    lastX = pos.x;
+    lastY = pos.y;
+    if (e.button === 1 || (e.button === 0 && e.shiftKey)) { draggingPan = true; return; }
+    if (e.button === 2 || activeModel === 'sfiral' || toolMode === 'orbit') { draggingOrbit = true; return; }
+    const picked = App.mobius.pickParticle(pos.x, pos.y);
+    if (picked >= 0) App.mobius.grab(picked);
+    else draggingOrbit = true;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = pointerPos(e);
+    if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, pos);
+    const size = App.renderer.getSize();
+    if (activePointers.size >= 2) {
+      const m = getPinchMetrics();
+      if (prevPinchDist > 1 && m.dist > 1) App.camera.zoomPinch(m.dist / prevPinchDist);
+      const mdx = m.midX - prevPinchMidX, mdy = m.midY - prevPinchMidY;
+      if (Math.abs(mdx) + Math.abs(mdy) > 0) App.camera.pan(mdx, mdy, size.w, size.h);
+      prevPinchDist = m.dist;
+      prevPinchMidX = m.midX;
+      prevPinchMidY = m.midY;
+      return;
+    }
+    const dx = pos.x - lastX, dy = pos.y - lastY;
+    lastX = pos.x;
+    lastY = pos.y;
+    if (App.mobius.isGrabbing()) App.mobius.dragGrabbed(dx, dy, size.w, size.h);
+    else if (draggingPan) App.camera.pan(dx, dy, size.w, size.h);
+    else if (draggingOrbit) App.camera.orbit(dx, dy);
+  });
+  function handlePointerEnd(e) {
+    activePointers.delete(e.pointerId);
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (activePointers.size === 1) {
+      const remaining = activePointers.values().next().value;
+      lastX = remaining.x;
+      lastY = remaining.y;
+      prevPinchDist = 0;
+      draggingPan = false;
+      draggingOrbit = true;
+      return;
+    }
+    if (activePointers.size === 0) {
+      prevPinchDist = 0;
+      draggingOrbit = false;
+      draggingPan = false;
+      App.mobius.releaseGrab();
+    }
+  }
+  canvas.addEventListener('pointerup', handlePointerEnd);
+  canvas.addEventListener('pointercancel', handlePointerEnd);
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); App.camera.zoomWheel(e.deltaY); }, { passive: false });
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
+    lastFrameTime = now;
+    if (activeModel === 'mobius') App.mobius.step(draggingOrbit);
+    else if (App.sfiral) {
+      const rebuilt = App.sfiral.step(dt, draggingOrbit);
+      if (rebuilt) {
+        App.ui.syncSfiralDynamicParam('diracPhase', App.sfiral.state.params.diracPhase);
+        App.ui.updateStatus();
+      }
+    }
+    App.camera.step(dt);
+    App.renderer.render({ activeModel, showPivot: App.ui.getShowPivot() });
+    requestAnimationFrame(loop);
+  }
+  function boot() {
+    const missing = ['CONFIG', 'camera', 'renderer', 'mobius', 'sfiral', 'ui'].filter((k) => !App[k]);
+    if (missing.length) {
+      const div = document.createElement('div');
+      div.className = 'boot-error';
+      div.textContent = 'Не загружены модули: ' + missing.join(', ') + '.';
+      document.body.appendChild(div);
+      return;
+    }
+    App.renderer.init(canvas);
+    App.mobius.applyPreset(1);
+    App.sfiral.applyPreset(1);
+    App.ui.init({
+      onSelectModel: selectModel,
+      onMobiusPreset: selectMobiusPreset,
+      onSfiralPreset: selectSfiralPreset,
+      onLibraryModelChange: selectLibraryModel,
+      onLibraryImport: importLibraryTxt,
+      onRandomize: randomizeSfiral,
+      onSnapshot: snapshotPNG,
+      onSfiralParamChange: (key) => { if (!STATIC_CAMERA_KEYS.has(key)) centerCamera(false, false); },
+      onSetMode: (mode) => {
+        toolMode = mode === 'orbit' ? 'orbit' : 'grab';
+        App.mobius.releaseGrab();
+        App.ui.setToolMode(toolMode);
+      },
+      onCenter: () => centerCamera(false, true),
+      onReset: resetActive
+    });
+    App.ui.setActiveModel('mobius');
+    App.ui.renderSfiralControls(1);
+    resetCameraToActive(true);
+    window.addEventListener('resize', () => App.renderer.resize());
+    window.addEventListener('orientationchange', () => { setTimeout(() => App.renderer.resize(), 150); });
+    lastFrameTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
